@@ -13,6 +13,7 @@ from .cache import (
     get_refresh_state,
     current_team,
     points_pace_change,
+    name_matches,
 )
 from .supa import supa, fetch_all
 from .og_image import generate_player_card
@@ -257,8 +258,7 @@ def players(response: Response,
 
     # search by name
     if q:
-        ql = q.lower()
-        filtered = [p for p in filtered if ql in (p.get("firstName") or "").lower() or ql in (p.get("lastName") or "").lower()]
+        filtered = [p for p in filtered if name_matches(q, p.get("firstName"), p.get("lastName"))]
 
     # filter by position
     if position:

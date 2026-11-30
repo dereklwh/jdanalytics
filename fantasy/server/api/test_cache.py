@@ -1,4 +1,4 @@
-from .cache import current_team, points_pace_change
+from .cache import current_team, name_matches, points_pace_change
 
 
 def test_current_team_keeps_most_recent_of_traded_players_teams():
@@ -16,3 +16,11 @@ def test_points_pace_change_compares_per_game_rates_and_skips_small_samples():
     assert points_pace_change(9, 20, 82, 100) is None
     assert points_pace_change(20, 20, 5, 4) is None
     assert points_pace_change(20, 5, 40, 0) is None
+
+
+def test_name_search_matches_full_name_in_any_order_ignoring_accents():
+    assert name_matches("zeev buium", "Zeev", "Buium")
+    assert name_matches("buium zeev", "Zeev", "Buium")
+    assert name_matches("bui", "Zeev", "Buium")
+    assert name_matches("stutzle", "Tim", "Stützle")
+    assert not name_matches("zeev hughes", "Zeev", "Buium")

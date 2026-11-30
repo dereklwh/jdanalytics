@@ -1,3 +1,4 @@
+import unicodedata
 import asyncio
 import time
 from typing import List, Dict, Any
@@ -50,6 +51,16 @@ def current_team(abbrevs):
     if not abbrevs:
         return abbrevs
     return str(abbrevs).split(",")[-1].strip() or None
+
+def _fold(text) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", str(text or "")) if not unicodedata.combining(c)).lower()
+
+
+def name_matches(query, first_name, last_name) -> bool:
+    """Every word of the query appears in the player's full name, ignoring case and accents."""
+    full = _fold(f"{first_name or ''} {last_name or ''}")
+    return all(word in full for word in _fold(query).split())
+
 
 # Small bases make huge, meaningless swings (1 point -> 10 points is +900%).
 MIN_PACE_GP = 10
