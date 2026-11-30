@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FiArrowUpRight, FiBarChart2, FiUsers } from 'react-icons/fi'
-import { Logo, PageShell, SearchInput } from '../components/ui'
+import { PageShell, SearchInput } from '../components/ui'
+import ScoutHero from '../components/ScoutHero'
 import { findTeam } from '../utils/teamColors'
 
 const ENTRIES = [
@@ -38,7 +39,7 @@ export default function Home() {
   return (
     <PageShell>
       <section className="flex flex-col items-center gap-3 pt-12 pb-10 text-center sm:pt-20">
-        <Logo height={72} title="jdanalytics" />
+        <ScoutHero height={72} />
         <h1 className="mt-6 text-heading-1 text-ink">See the whole game</h1>
         <p className="text-body-lg text-ink-muted">NHL stats, elegantly.</p>
         <form role="search" onSubmit={search} className="mt-6 w-full max-w-3xl">
