@@ -8,18 +8,24 @@ function ScoutElement({ el }) {
   if (el.t === 'g') {
     return <g {...common}>{el.kids.map((k, i) => <ScoutElement key={i} el={k} />)}</g>
   }
-  const paint = el.stroke
-    ? {
-      fill: 'none',
-      stroke: C[el.stroke],
-      strokeWidth: el.sw,
-      strokeLinecap: el.cap ? 'round' : undefined,
-      strokeLinejoin: el.join ? 'round' : undefined,
-    }
-    : { fill: el.fill ? C[el.fill] : 'none', fillRule: el.rule ? 'evenodd' : undefined }
-  if (el.t === 'path') return <path d={el.d} {...common} {...paint} />
-  if (el.t === 'circle') return <circle cx={el.cx} cy={el.cy} r={el.r} {...common} {...paint} />
-  return <rect x={el.x} y={el.y} width={el.w} height={el.h} rx={el.rx} {...common} {...paint} />
+  // Matches JDA.Scout in design/components/bundle.js: stroked paths are outline-only,
+  // while circles, ellipses and rects can carry a fill and a stroke together.
+  const stroke = el.stroke ? { stroke: C[el.stroke], strokeWidth: el.sw } : {}
+  if (el.t === 'path') {
+    const paint = el.stroke
+      ? {
+        ...stroke,
+        fill: 'none',
+        strokeLinecap: el.cap ? 'round' : undefined,
+        strokeLinejoin: el.join ? 'round' : undefined,
+      }
+      : { fill: C[el.fill], fillRule: el.rule ? 'evenodd' : undefined }
+    return <path d={el.d} {...common} {...paint} />
+  }
+  const fill = { fill: el.fill ? C[el.fill] : 'none', ...stroke }
+  if (el.t === 'circle') return <circle cx={el.cx} cy={el.cy} r={el.r} {...common} {...fill} />
+  if (el.t === 'ellipse') return <ellipse cx={el.cx} cy={el.cy} rx={el.rx} ry={el.ry} {...common} {...fill} />
+  return <rect x={el.x} y={el.y} width={el.w} height={el.h} rx={el.rx} {...common} {...fill} />
 }
 
 export default function Scout({ state = 'default', height = 64, title, className, ...rest }) {

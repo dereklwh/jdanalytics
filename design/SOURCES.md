@@ -7,7 +7,7 @@ Vendored copies of the jdanalytics design system. Treat this folder as the sourc
 | Design-system artifact | https://claude.ai/artifact/LaLU5aHYpeajU9FpiessfV | `README.md` (brand book), `tokens.json`, `fonts/`, `logos/`, `components/` |
 | Figma (logo master) | https://www.figma.com/design/IfSO1qYI75ASOX43ljuCQc/Untitled?node-id=5-2 | Node map in `figma/README.md`; logos match `logos/*.svg` |
 
-Synced 2026-11-29 from artifact version `1795995631-c009`; re-synced 2026-11-30 from `1796010798-7be8` (adds Scout: `Scout.md`, `components/Scout/`, the `JDA.Scout` states in `components/bundle.js`).
+Synced 2026-11-29 from artifact version `1795995631-c009`; re-synced 2026-11-30 from `1796010798-7be8` (adds Scout: `Scout.md`, `components/Scout/`, the `JDA.Scout` states in `components/bundle.js`); re-synced 2026-11-30 from `1796015593-0e02` (adds 8 Scout sport scenes to `JDA.Scout`, `scout-sports/README.md`). After a re-sync, run `npm run scout` in `fantasy/client` to regenerate `scoutStates.js`.
 
 Brand asset pack (from the designer, 2026-11-30): `scout/` (15 states, light + dark SVGs) and `colors-and-type.txt`. Its logos match `logos/`.
 

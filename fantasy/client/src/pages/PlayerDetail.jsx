@@ -369,7 +369,7 @@ export default function PlayerDetail() {
         {gameRows.length ? (
           <DataTable columns={gameColumns} rows={gameRows} />
         ) : (
-          <EmptyState state="resting" title="No games yet this season">I'll be watching from the first faceoff.</EmptyState>
+          <EmptyState state="hockey-stick" title="No games yet this season">I'll be watching from the first faceoff.</EmptyState>
         )}
       </Card>
 

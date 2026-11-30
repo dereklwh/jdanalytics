@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "tokens": "node scripts/build-tokens.mjs",
+    "scout": "node scripts/build-scout.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

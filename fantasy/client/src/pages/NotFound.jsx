@@ -4,11 +4,11 @@ export default function NotFound() {
   return (
     <PageShell>
       <EmptyState
-        state="confused"
-        title="Lost the play"
+        state="hockey-referee"
+        title="Whistle. That page is offside."
         action={<Button variant="secondary" href="/">Go home</Button>}
       >
-        This page isn't on the ice.
+        It isn't on the ice. Head back to center and pick up the play.
       </EmptyState>
     </PageShell>
   )

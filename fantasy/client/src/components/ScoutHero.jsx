@@ -3,13 +3,16 @@ import { Scout } from './ui'
 import { cx } from './ui/cx'
 import { W, WORDS } from './ui/logoPaths'
 
-// Each tap plays one of these; the state is one of Scout's 15 drawn states.
+// Each tap plays one of these: a motion plus one of Scout's drawn states or hockey scenes.
+// Scenes with gear (stick, net) reach further right, so the wordmark steps further aside.
 const REACTIONS = [
   { name: 'hop', state: 'happy', ms: 800 },
   { name: 'celebrate', state: 'celebrating', ms: 1000 },
   { name: 'startle', state: 'surprised', ms: 800 },
   { name: 'discover', state: 'discovering', ms: 1100 },
   { name: 'think', state: 'thinking', ms: 1200 },
+  { name: 'hop', state: 'hockey-stick', ms: 900, wide: true },
+  { name: 'celebrate', state: 'hockey-goal', ms: 1100, wide: true },
 ]
 
 const pickNext = (last) => {
@@ -61,7 +64,7 @@ export default function ScoutHero({ height = 72 }) {
         role="img"
         className={cx(
           'shrink-0 transition-transform duration-300 ease-out motion-reduce:transition-none',
-          reaction && 'translate-x-4',
+          reaction && (reaction.wide ? 'translate-x-11' : 'translate-x-4'),
         )}
       >
         <title>jdanalytics</title>

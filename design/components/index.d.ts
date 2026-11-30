@@ -118,10 +118,12 @@ export interface DataTableProps {
   caption?: string;
 }
 
-export type ScoutState = 'default' | 'alert' | 'happy' | 'resting' | 'discovering' | 'informing' | 'analyzing' | 'tracking' | 'thinking' | 'surprised' | 'celebrating' | 'highlighting' | 'processing' | 'waiting' | 'confused';
+export type ScoutState = 'default' | 'alert' | 'happy' | 'resting' | 'discovering' | 'informing' | 'analyzing' | 'tracking' | 'thinking' | 'surprised' | 'celebrating' | 'highlighting' | 'processing' | 'waiting' | 'confused'
+  | 'hockey-stick' | 'hockey-referee' | 'hockey-goal'
+  | 'badminton-racket' | 'badminton-smash' | 'badminton-net' | 'badminton-umpire' | 'badminton-birdie';
 
 export interface ScoutProps {
-  /** Which of the 15 mascot states to draw (default 'default'). */
+  /** One of the 15 core states or 8 sport scenes (default 'default'). */
   state?: ScoutState;
   /** Rendered height in px (default 64); width follows the 108:66 canvas. */
   height?: number;

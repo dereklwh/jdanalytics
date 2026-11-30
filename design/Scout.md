@@ -58,10 +58,25 @@ Scout has 15 fixed states (`assets/Scout/`, or `JDA.Scout` in code). Each adds a
 
 Pair each state with its line from "Lines for the product" (for example *confused* + "Lost sight of the data for a second. Try again.").
 
+## In the arena
+
+Eight sport scenes put Scout on the ice and the court. Same bird, same leaf. On the ice Scout wears a helmet; on the court, a headband. Scout has no arms: equipment floats beside the body where a hand would hold it, so the silhouette always matches the logo. Gear is ink and slate, with volt only for stick tape, grips, shuttle corks and motion marks. Use them on sport-specific pages; use the core states everywhere else.
+
+| Scene | Shows | Use for |
+|---|---|---|
+| Hockey stick | Helmet, floating stick with volt tape, puck | Hockey pages, onboarding |
+| Referee | Striped jersey, whistle blowing | Rule calls, penalties, data corrections |
+| Goal | Helmet, happy, floating stick, puck in the net | Goals, wins, milestones |
+| Forehand | Headband, floating racket meeting an incoming shuttle | Badminton pages, rallies, onboarding |
+| Smash | Headband, in flight, racket swing, shuttle diving | Big plays, highlights |
+| At the net | Behind the net, eyes on the shuttle | Head-to-head and match pages |
+| Umpire | On the umpire's chair with a whistle | Rulings, official results |
+| Follow the birdie | Happy, watching a shuttle fly | Tracking views, tutorials, the brand pun |
+
 ## Rules
 
 - Scout appears in empty states, loading screens, onboarding and "Scout's eye" callouts. Scout stays out of data tables and charts, where the numbers are the star.
-- Use only the 15 states and the logo files as drawn. A new state needs a design pass, and must keep the base silhouette, leaf and eye.
+- Use only the 15 core states, the 8 sport scenes and the logo files as drawn. A new state needs a design pass, and must keep the base silhouette, leaf and eye.
 - One Scout per screen.
 - Scout always faces right, toward the data.
 - Brand line: *See the whole game.*

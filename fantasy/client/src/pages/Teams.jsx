@@ -70,7 +70,7 @@ export default function Teams() {
       {loading ? <Loading /> : null}
       {error ? <ErrorState onRetry={() => setReload((n) => n + 1)} /> : null}
       {!loading && !error && standings.length === 0 ? (
-        <EmptyState state="resting" title="Season hasn't started">I'll be watching from the first faceoff.</EmptyState>
+        <EmptyState state="hockey-stick" title="Season hasn't started">I'll be watching from the first faceoff.</EmptyState>
       ) : null}
 
       {!loading && !error && standings.length > 0 ? (

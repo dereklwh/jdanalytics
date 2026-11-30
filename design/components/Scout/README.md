@@ -20,4 +20,6 @@ Scout, the jdanalytics mascot, in one of 15 fixed states, drawn inline and colou
 | `waiting` | Standby, waiting for the user's input |
 | `confused` | Errors, missing data, something needs attention |
 
+**Sport scenes** (`hockey-stick`, `hockey-referee`, `hockey-goal`, `badminton-racket`, `badminton-smash`, `badminton-net`, `badminton-umpire`, `badminton-birdie`) are for sport-specific pages: use them where a core state would do but the page belongs to one sport.
+
 Sizes: 48–96px tall in empty states, 24–32px inline. Pair every state with a line in Scout's voice (see the Scout section). Decorative next to text that already says the same thing? Pass `title=""` to hide it from screen readers. Never in data tables or chart plot areas.
