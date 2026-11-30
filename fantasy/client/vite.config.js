@@ -4,15 +4,5 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss({
-      config: {
-        darkMode: 'class', // 👈 this enables .dark toggle
-        theme: {
-          extend: {},
-        },
-      },
-    }),
-  ],
+  plugins: [react(), tailwindcss()],
 })

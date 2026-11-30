@@ -1,28 +1,31 @@
 import { Link } from 'react-router-dom'
+import { Logo, PageShell } from '../components/ui'
+
+const ENTRIES = [
+  { to: '/players', title: 'Players', blurb: 'Browse skaters & goalies' },
+  { to: '/teams', title: 'Teams', blurb: 'League standings' },
+]
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-12 px-6">
-      <div className="flex flex-col items-center gap-3">
-        <h1 className="text-5xl font-bold tracking-tight text-gray-900">jdanalytics</h1>
-        <p className="text-gray-500 text-lg">NHL stats, elegantly.</p>
-      </div>
-      <div className="flex gap-6 w-full max-w-xl">
-        <Link
-          to="/players"
-          className="btn-shine-light flex-1 flex flex-col items-center gap-2 py-10 bg-gray-50 border border-gray-200 rounded-xl transition-all duration-200 hover:border-yellow-400 hover:shadow-md"
-        >
-          <span className="text-gray-900 text-2xl font-semibold">Players</span>
-          <span className="text-gray-500 text-sm">Browse skaters &amp; goalies</span>
-        </Link>
-        <Link
-          to="/teams"
-          className="btn-shine-light flex-1 flex flex-col items-center gap-2 py-10 bg-gray-50 border border-gray-200 rounded-xl transition-all duration-200 hover:border-yellow-400 hover:shadow-md"
-        >
-          <span className="text-gray-900 text-2xl font-semibold">Teams</span>
-          <span className="text-gray-500 text-sm">League standings</span>
-        </Link>
-      </div>
-    </div>
+    <PageShell>
+      <section className="flex flex-col items-center gap-4 py-12 text-center sm:py-20">
+        <Logo height={64} title="jdanalytics" />
+        <p className="text-body-lg text-ink-muted">NHL stats, elegantly.</p>
+      </section>
+
+      <nav aria-label="Explore" className="mx-auto grid max-w-4xl grid-cols-1 gap-6 sm:grid-cols-2">
+        {ENTRIES.map((e) => (
+          <Link
+            key={e.to}
+            to={e.to}
+            className="flex flex-col items-center gap-2 rounded-lg border border-border bg-surface px-6 py-12 text-center no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-border-control hover:shadow-md"
+          >
+            <span className="text-heading-2 text-ink">{e.title}</span>
+            <span className="text-body text-ink-muted">{e.blurb}</span>
+          </Link>
+        ))}
+      </nav>
+    </PageShell>
   )
 }

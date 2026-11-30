@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
+import { Loading } from './components/ui'
 
 // Code-split the heavier routes so the landing page doesn't ship the player
 // list, detail charts, or d3-force bubble view in the initial bundle.
@@ -10,7 +11,7 @@ const Teams = lazy(() => import('./pages/Teams'))
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="flex justify-center p-8 text-gray-500">Loading…</div>}>
+    <Suspense fallback={<Loading fullscreen />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/players" element={<Players />} />

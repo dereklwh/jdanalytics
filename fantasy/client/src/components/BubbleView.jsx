@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { forceSimulation, forceCollide, forceCenter, forceManyBody, forceX, forceY } from 'd3-force'
-import { getTeamColors, isLightColor } from '../utils/teamColors'
+import { useTheme } from '../theme/ThemeProvider'
+import { getTeamColors, chartTeamColor, textOnChartColor } from '../utils/teamColors'
 
 const MIN_RADIUS = 30
 const MAX_RADIUS = 80
@@ -46,6 +47,7 @@ export default function BubbleView({ players }) {
   const [pressedId, setPressedId] = useState(null)
   const [showHelp, setShowHelp] = useState(true)
   const navigate = useNavigate()
+  const { resolved } = useTheme()
 
   useEffect(() => {
     const hidden = window.localStorage.getItem(HELP_STORAGE_KEY)
@@ -198,14 +200,13 @@ export default function BubbleView({ players }) {
   return (
     <div
       ref={containerRef}
-      className="w-full mt-4 relative rounded-xl bg-gray-50/50 shadow-sm"
-      style={{ boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.08)' }}
+      className="relative mt-4 w-full rounded-lg border border-border bg-surface-sunken shadow-sm"
     >
       {showHelp ? (
-        <div className="absolute left-3 top-3 z-10 max-w-xs rounded-lg border border-gray-200 bg-white/95 px-3 py-2 text-xs text-gray-700 shadow">
+        <div className="absolute left-3 top-3 z-10 max-w-xs rounded-md border border-border bg-surface px-3 py-2 text-caption text-ink-muted shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="font-semibold text-gray-900">Bubble View Controls</p>
+              <p className="text-body-strong text-ink">Bubble View Controls</p>
               <p>Hold and drag a bubble to move it.</p>
               <p>Release to let bubbles settle.</p>
               <p>Click a bubble to open player details.</p>
@@ -213,7 +214,7 @@ export default function BubbleView({ players }) {
             </div>
             <button
               type="button"
-              className="shrink-0 rounded px-2 py-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+              className="shrink-0 rounded-sm px-2 py-0.5 text-ink-muted hover:bg-surface-sunken hover:text-ink"
               onClick={() => {
                 setShowHelp(false)
                 window.localStorage.setItem(HELP_STORAGE_KEY, '1')
@@ -227,7 +228,7 @@ export default function BubbleView({ players }) {
       ) : (
         <button
           type="button"
-          className="absolute left-3 top-3 z-10 rounded-md border border-gray-200 bg-white/95 px-2 py-1 text-xs text-gray-600 shadow hover:bg-white"
+          className="absolute left-3 top-3 z-10 rounded-md border border-border bg-surface px-2 py-1 text-caption text-ink-muted shadow-sm hover:text-ink"
           onClick={() => {
             setShowHelp(true)
             window.localStorage.removeItem(HELP_STORAGE_KEY)
@@ -259,7 +260,8 @@ export default function BubbleView({ players }) {
 
         {nodes.map(node => {
           const colors = getTeamColors(node.teamAbbr)
-          const textColor = isLightColor(colors.primary) ? '#111' : '#fff'
+          const fill = chartTeamColor(colors, resolved)
+          const textColor = textOnChartColor(fill, resolved)
           const isHovered = hoveredId === node.id
           const isPressed = pressedId === node.id
           const label = getBubbleLabel(node)
@@ -278,7 +280,7 @@ export default function BubbleView({ players }) {
               onPointerEnter={e => showTooltip(e, node)}
               onPointerLeave={hideTooltip}
               onKeyDown={e => onKeyDown(e, node)}
-              className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+              className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               style={{
                 cursor: 'pointer',
                 filter: isHovered ? 'url(#glow)' : undefined,
@@ -286,8 +288,8 @@ export default function BubbleView({ players }) {
             >
               <circle
                 r={node.radius * (isPressed ? 0.95 : 1)}
-                fill={colors.primary}
-                stroke={colors.secondary}
+                fill={fill}
+                stroke="var(--surface)"
                 strokeWidth={isHovered ? 5 : 3}
                 opacity={0.9}
               />
@@ -320,12 +322,12 @@ export default function BubbleView({ players }) {
 
       {tooltip && (
         <div
-          className="absolute pointer-events-none bg-gray-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg -translate-x-1/2"
+          className="absolute pointer-events-none -translate-x-1/2 rounded-md border border-border bg-surface px-3 py-2 text-caption text-ink shadow-md"
           style={{ left: tooltip.x, top: Math.max(0, tooltip.y - 8) }}
         >
-          <p className="font-semibold">{tooltip.node.firstName} {tooltip.node.lastName}</p>
-          <p className="text-gray-300">{tooltip.node.position} &middot; {tooltip.node.teamAbbr}</p>
-          <p>{tooltip.node.goals}G {tooltip.node.assists}A &middot; {tooltip.node.gamesPlayed} GP</p>
+          <p className="text-body-strong">{tooltip.node.firstName} {tooltip.node.lastName}</p>
+          <p className="text-ink-muted">{tooltip.node.position} &middot; {tooltip.node.teamAbbr}</p>
+          <p className="tabular-nums">{tooltip.node.goals}G {tooltip.node.assists}A &middot; {tooltip.node.gamesPlayed} GP</p>
         </div>
       )}
     </div>

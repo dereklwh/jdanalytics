@@ -44,9 +44,39 @@ export function isLightColor(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 160
 }
 
-export function getTeamLogoUrl(abbr) {
+export function getTeamLogoUrl(abbr, variant = 'light') {
   if (!abbr) return null
-  return `https://assets.nhle.com/logos/nhl/svg/${abbr.toUpperCase()}_light.svg`
+  return `https://assets.nhle.com/logos/nhl/svg/${abbr.toUpperCase()}_${variant === 'dark' ? 'dark' : 'light'}.svg`
+}
+
+const THEME_SURFACE = { light: '#ffffff', dark: '#121b2d' }
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// Team colour that stays visible (>= 3:1) on the theme surface, else the neutral data-1 token.
+export function chartTeamColor(colors, theme = 'light') {
+  const surface = THEME_SURFACE[theme] ?? THEME_SURFACE.light
+  for (const hex of [colors?.primary, colors?.secondary]) {
+    if (hex && contrast(hex, surface) >= 3) return hex
+  }
+  return 'var(--data-1)'
+}
+
+// Readable text colour on a chart fill from chartTeamColor (hex or the data-1 token).
+export function textOnChartColor(fill, theme = 'light') {
+  const light = fill.startsWith('#') ? isLightColor(fill) : theme === 'dark'
+  return light ? 'var(--ink-on-volt)' : 'white'
 }
 
 const TEAM_ABBR_BY_NAME = {

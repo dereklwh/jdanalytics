@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { FaSearch, FaTh, FaList, FaCircle } from 'react-icons/fa'
 import { useNavigate } from 'react-router-dom'
-import Nav from '../components/nav'
-import PlayerCard from '../components/playerCard'
+import {
+  Button, DataTable, EmptyState, Loading, PageShell, PlayerCard, SearchInput, SegmentedControl, Select,
+} from '../components/ui'
+import { useTheme } from '../theme/ThemeProvider'
+import { getTeamLogoUrl } from '../utils/teamColors'
 
 // d3-force is only needed for the bubble view; defer it until that mode is opened.
 const BubbleView = lazy(() => import('../components/BubbleView'))
@@ -26,8 +28,22 @@ const SORT_OPTIONS = [
   { value: 'firstName', label: 'Name' },
 ]
 
+const VIEW_OPTIONS = [
+  { value: 'grid', label: 'Grid' },
+  { value: 'compact', label: 'Table' },
+  { value: 'bubble', label: 'Bubble' },
+]
+
+const SCOPE_OPTIONS = [
+  { value: 'season', label: 'Season Stats' },
+  { value: 'career', label: 'Career Stats' },
+]
+
+const playerId = (p) => p.id ?? p['Player ID']
+
 export default function Players() {
   const navigate = useNavigate()
+  const { resolved: theme } = useTheme()
   const [players, setPlayers] = useState([])
   const [searchText, setSearchText] = useState('')
   const [debouncedSearchText, setDebouncedSearchText] = useState('')
@@ -121,206 +137,143 @@ export default function Players() {
     return () => controller.abort()
   }, [page, limit, debouncedSearchText, position, team, sortBy, sortOrder, statsScope])
 
-  return (
-    <div className="flex flex-col items-center max-w-6xl mx-auto p-4">
-      <Nav />
-      <h1 className="mb-3 mt-1 text-3xl sm:text-4xl">Players</h1>
+  const totalPages = Math.ceil(total / limit)
+  const fullName = (p) => `${p.firstName} ${p.lastName}`
+  const resetTo = (setter) => (e) => {
+    setter(e.target.value)
+    setPage(1)
+  }
 
-      <div className="relative mt-2 w-full sm:w-2/3 lg:w-1/2">
-        <input
-          type="text"
-          placeholder="Search players…"
+  const columns = [
+    { key: 'firstName', label: 'Name', sortable: true, strong: true, render: fullName },
+    { key: 'position', label: 'Pos' },
+    { key: 'teamAbbr', label: 'Team' },
+    { key: 'gamesPlayed', label: 'GP', numeric: true, sortable: true, render: (p) => p.gamesPlayed ?? 0 },
+    { key: 'goals', label: 'G', numeric: true, sortable: true, render: (p) => p.goals ?? 0 },
+    { key: 'assists', label: 'A', numeric: true, sortable: true, render: (p) => p.assists ?? 0 },
+    { key: 'points', label: 'PTS', numeric: true, sortable: true, strong: true, render: (p) => p.points ?? 0 },
+  ]
+  const rows = players.map((p) => ({ ...p, id: playerId(p) }))
+
+  const handleSortChange = ({ key, dir }) => {
+    setSortBy(key)
+    setSortOrder(dir)
+    setPage(1)
+  }
+
+  return (
+    <PageShell active="players">
+      <h1 className="text-heading-1 text-ink">Players</h1>
+      <p className="mt-1 text-caption text-ink-muted">
+        {statsScope === 'career' ? 'Career' : 'Season'} stats from the NHL API
+        {team ? `, ${team}` : ''}
+      </p>
+
+      <div className="mt-6 flex flex-col gap-3">
+        <SearchInput
+          placeholder="Search players"
+          value={searchText}
           onChange={(e) => {
             setSearchText(e.target.value)
             setPage(1)
           }}
-          value={searchText}
-          className="border-b px-10 py-2 text-black w-full"
         />
-        <FaSearch className="absolute top-1/2 left-3 -translate-y-1/2 text-gray-500" />
-      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-3 w-full sm:w-2/3 lg:w-5/6">
-        <select
-          value={statsScope}
-          onChange={(e) => {
-            setStatsScope(e.target.value)
-            setPage(1)
-          }}
-          className="border p-2 rounded w-full"
-        >
-          <option value="season">Season Stats</option>
-          <option value="career">Career Stats</option>
-        </select>
-
-        <select
-          value={position}
-          onChange={(e) => {
-            setPosition(e.target.value)
-            setPage(1)
-          }}
-          className="border p-2 rounded w-full"
-        >
-          {POSITIONS.map((pos) => (
-            <option key={pos.value} value={pos.value}>
-              {pos.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={team}
-          onChange={(e) => {
-            setTeam(e.target.value)
-            setPage(1)
-          }}
-          className="border p-2 rounded w-full"
-        >
-          <option value="">All Teams</option>
-          {teams.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value)
-            setPage(1)
-          }}
-          className="border p-2 rounded w-full"
-        >
-          {SORT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              Sort by {opt.label}
-            </option>
-          ))}
-        </select>
-
-        <button
-          onClick={() => {
-            setSortOrder((o) => (o === 'desc' ? 'asc' : 'desc'))
-            setPage(1)
-          }}
-          className="p-2 rounded w-full bg-indigo-500 hover:bg-indigo-600 text-white"
-          title={sortOrder === 'desc' ? 'Descending' : 'Ascending'}
-        >
-          {sortOrder === 'desc' ? '↓' : '↑'}
-        </button>
-      </div>
-
-      <div className="flex justify-between items-center mt-3 w-full">
-        <div>
-          {loading && <p className="text-gray-500">Loading…</p>}
-          {error && <p className="text-red-600">{error}</p>}
-        </div>
-        <div className="flex gap-1">
-          <button
-            onClick={() => setViewMode('grid')}
-            className={`p-2 rounded ${viewMode === 'grid' ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
-            title="Grid view"
-          >
-            <FaTh />
-          </button>
-          <button
-            onClick={() => setViewMode('compact')}
-            className={`p-2 rounded ${viewMode === 'compact' ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
-            title="Compact view"
-          >
-            <FaList />
-          </button>
-          <button
-            onClick={() => setViewMode('bubble')}
-            className={`p-2 rounded ${viewMode === 'bubble' ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
-            title="Bubble view"
-          >
-            <FaCircle />
-          </button>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Select label="Stats" value={statsScope} onChange={resetTo(setStatsScope)} options={SCOPE_OPTIONS} />
+          <Select label="Position" value={position} onChange={resetTo(setPosition)} options={POSITIONS} />
+          <Select
+            label="Team"
+            value={team}
+            onChange={resetTo(setTeam)}
+            options={[{ value: '', label: 'All Teams' }, ...teams.map((t) => ({ value: t, label: t }))]}
+          />
+          <Select
+            label="Sort by"
+            value={sortBy}
+            onChange={resetTo(setSortBy)}
+            options={SORT_OPTIONS}
+          />
+          <div className="flex flex-col justify-end">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSortOrder((o) => (o === 'desc' ? 'asc' : 'desc'))
+                setPage(1)
+              }}
+              title={sortOrder === 'desc' ? 'Descending' : 'Ascending'}
+            >
+              {sortOrder === 'desc' ? '↓ Descending' : '↑ Ascending'}
+            </Button>
+          </div>
         </div>
       </div>
 
-      {viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 mt-3 w-full">
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <p className="text-caption text-ink-muted tabular-nums">
+          {loading && players.length > 0 ? 'Updating…' : `${total} players`}
+        </p>
+        <SegmentedControl label="View" options={VIEW_OPTIONS} value={viewMode} onChange={setViewMode} />
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-md bg-negative-soft px-4 py-3 text-body text-negative">{error}</p>
+      )}
+
+      {loading && players.length === 0 ? (
+        <Loading />
+      ) : !error && !loading && players.length === 0 ? (
+        <EmptyState title="No players found">Try a different search or clear the filters.</EmptyState>
+      ) : viewMode === 'grid' ? (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {players.map((player) => (
-            <PlayerCard key={player.id ?? player['Player ID']} player={player} />
+            <PlayerCard
+              key={playerId(player)}
+              name={fullName(player)}
+              position={player.position}
+              team={player.teamAbbr}
+              teamLogo={player.teamAbbr ? getTeamLogoUrl(player.teamAbbr, theme) : undefined}
+              headshot={player.headshot}
+              href={`/players/${playerId(player)}`}
+              stats={[
+                { label: 'GP', value: player.gamesPlayed },
+                { label: 'G', value: player.goals },
+                { label: 'A', value: player.assists },
+                { label: 'PTS', value: player.points },
+              ]}
+            />
           ))}
         </div>
       ) : viewMode === 'bubble' ? (
-        <Suspense fallback={<p className="mt-4 text-gray-500">Loading bubble view…</p>}>
+        <Suspense fallback={<Loading label="Loading bubble view" />}>
           <BubbleView players={players} />
         </Suspense>
       ) : (
-        <div className="w-full mt-4 bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-gray-600 text-left">
-              <tr>
-                <th className="p-3 w-10">#</th>
-                <th className="p-3">Name</th>
-                <th className="p-3">Pos</th>
-                <th className="p-3">Team</th>
-                <th className="p-3 text-right">GP</th>
-                <th className="p-3 text-right">G</th>
-                <th className="p-3 text-right">A</th>
-                <th className="p-3 text-right">PTS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {players.map((player, i) => {
-                const playerId = player.id ?? player['Player ID']
-                return (
-                  <tr
-                    key={playerId}
-                    tabIndex={0}
-                    role="link"
-                    onClick={() => navigate(`/players/${playerId}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        navigate(`/players/${playerId}`)
-                      }
-                    }}
-                    className="border-t border-gray-100 hover:bg-indigo-50 cursor-pointer transition-colors focus:outline-none focus-visible:bg-indigo-50"
-                  >
-                    <td className="p-3 text-gray-400">{(page - 1) * limit + i + 1}</td>
-                    <td className="p-3 font-medium text-gray-800">{player.firstName} {player.lastName}</td>
-                    <td className="p-3 text-gray-600">{player.position}</td>
-                    <td className="p-3 text-gray-600">{player.teamAbbr}</td>
-                    <td className="p-3 text-right text-gray-600">{player.gamesPlayed ?? 0}</td>
-                    <td className="p-3 text-right text-gray-600">{player.goals ?? 0}</td>
-                    <td className="p-3 text-right text-gray-600">{player.assists ?? 0}</td>
-                    <td className="p-3 text-right font-semibold text-gray-800">{player.points ?? 0}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          className="mt-4"
+          columns={columns}
+          rows={rows}
+          rank
+          rankStart={(page - 1) * limit + 1}
+          sort={{ key: sortBy, dir: sortOrder }}
+          onSortChange={handleSortChange}
+          onRowClick={(row) => navigate(`/players/${row.id}`)}
+        />
       )}
+
       {total > limit && (
-        <div className="flex items-center gap-4 mt-8">
-          <button
-            disabled={page === 1 || loading}
-            onClick={() => setPage(p => p - 1)}
-            className="px-4 py-2 border rounded disabled:opacity-50"
-          >
+        <div className="mt-8 flex items-center justify-center gap-4">
+          <Button variant="secondary" disabled={page === 1 || loading} onClick={() => setPage((p) => p - 1)}>
             Prev
-          </button>
-
-          <span className="text-sm text-gray-600">
-            Page {page} of {Math.ceil(total / limit)}
+          </Button>
+          <span className="text-caption text-ink-muted tabular-nums">
+            Page {page} of {totalPages}
           </span>
-
-          <button
-            disabled={page >= Math.ceil(total / limit) || loading}
-            onClick={() => setPage(p => p + 1)}
-            className="px-4 py-2 border rounded disabled:opacity-50"
-          >
+          <Button variant="secondary" disabled={page >= totalPages || loading} onClick={() => setPage((p) => p + 1)}>
             Next
-          </button>
+          </Button>
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }

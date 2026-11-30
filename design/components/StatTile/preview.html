@@ -1,0 +1,6 @@
+<!-- @dsCard group="Data display" height=170 -->
+<div id="root" style="padding:16px;font-family:var(--font-text);color:var(--ink)"></div>
+<script>
+var h = React.createElement, J = window.JDA;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12}},h(J.StatTile,{label:'Points',value:132,delta:+12,deltaLabel:'vs last season',highlight:true}),h(J.StatTile,{label:'Pts / game',value:'1.61',delta:-0.08,deltaLabel:'last 10 GP'}),h(J.StatTile,{label:'Smash speed',value:'412',unit:'km/h',delta:'±0',deltaLabel:'season best'}),h(J.StatTile,{label:'Rally win %',value:'57.4',unit:'%'})));
+</script>

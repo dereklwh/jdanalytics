@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Card, SegmentedControl } from './ui'
 
 const CHART_WIDTH = 760
 const CHART_HEIGHT = 260
@@ -17,7 +18,7 @@ const GOALIE_METRICS = [
   { key: 'save_pct', label: 'SV%', value: (game) => toPercent(game.save_pct), format: (value) => `${value.toFixed(1)}%` },
 ]
 
-export default function PerformanceTrend({ games = [], isGoalie = false, teamColor = '#4f46e5' }) {
+export default function PerformanceTrend({ games = [], isGoalie = false, teamColor = 'var(--data-1)' }) {
   const metrics = isGoalie ? GOALIE_METRICS : SKATER_METRICS
   const [metricKey, setMetricKey] = useState(metrics[0].key)
   const [hoveredPoint, setHoveredPoint] = useState(null)
@@ -37,10 +38,9 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
 
   if (!data.length) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h3 className="text-lg font-semibold text-gray-800">Performance Trend</h3>
-        <p className="text-sm text-gray-500 mt-2">No recent game data available.</p>
-      </div>
+      <Card title="Performance Trend">
+        <p className="text-body text-ink-muted">No recent game data available.</p>
+      </Card>
     )
   }
 
@@ -73,25 +73,19 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
   })
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-lg font-semibold text-gray-800">Performance Trend</h3>
-        <div className="flex flex-wrap gap-2">
-          {metrics.map((metric) => (
-            <button
-              key={metric.key}
-              type="button"
-              onClick={() => setMetricKey(metric.key)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${metric.key === activeMetric.key ? 'text-white border-transparent' : 'text-gray-600 border-gray-300 hover:bg-gray-50'}`}
-              style={metric.key === activeMetric.key ? { backgroundColor: teamColor } : undefined}
-            >
-              {metric.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="relative mt-4">
+    <Card
+      title="Performance Trend"
+      action={
+        <SegmentedControl
+          label="Metric"
+          accent={false}
+          options={metrics.map((metric) => ({ value: metric.key, label: metric.label }))}
+          value={activeMetric.key}
+          onChange={setMetricKey}
+        />
+      }
+    >
+      <div className="relative">
         <svg
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           className="w-full h-auto"
@@ -105,7 +99,7 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
                 y1={tick.y}
                 x2={PADDING.left + innerWidth}
                 y2={tick.y}
-                stroke="#e5e7eb"
+                stroke="var(--border)"
                 strokeDasharray={tick.ratio === 0 ? '0' : '4 4'}
               />
               <text
@@ -113,7 +107,8 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
                 y={tick.y + 4}
                 textAnchor="end"
                 fontSize="11"
-                fill="#6b7280"
+                fill="var(--ink-subtle)"
+                className="font-text tabular-nums"
               >
                 {activeMetric.format(tick.value)}
               </text>
@@ -125,7 +120,7 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
             y1={PADDING.top + innerHeight}
             x2={PADDING.left + innerWidth}
             y2={PADDING.top + innerHeight}
-            stroke="#9ca3af"
+            stroke="var(--border-control)"
           />
 
           <path d={areaPath} fill={teamColor} opacity="0.15" />
@@ -138,6 +133,8 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
                 cy={point.y}
                 r={hoveredPoint?.id === point.id ? '6' : '4.5'}
                 fill={teamColor}
+                stroke="var(--surface)"
+                strokeWidth="1.5"
                 onMouseEnter={() => setHoveredPoint(point)}
                 onMouseLeave={() => setHoveredPoint(null)}
                 onFocus={() => setHoveredPoint(point)}
@@ -149,7 +146,8 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
                 y={PADDING.top + innerHeight + 16}
                 textAnchor="middle"
                 fontSize="11"
-                fill="#6b7280"
+                fill="var(--ink-subtle)"
+                className="font-text tabular-nums"
               >
                 {index % 2 === 0 || points.length <= 6 ? point.dateLabel : ''}
               </text>
@@ -162,23 +160,23 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
 
         {hoveredPoint ? (
           <div
-            className="absolute z-10 pointer-events-none rounded-md border border-gray-200 bg-white px-3 py-2 shadow-sm text-xs"
+            className="absolute z-10 pointer-events-none rounded-md border border-border bg-surface px-3 py-2 shadow-md text-caption"
             style={{
               left: `${Math.max(8, Math.min(88, (hoveredPoint.x / CHART_WIDTH) * 100))}%`,
               top: `${Math.max(4, ((hoveredPoint.y / CHART_HEIGHT) * 100) - 14)}%`,
               transform: 'translate(-50%, -100%)',
             }}
           >
-            <p className="font-semibold text-gray-900">
+            <p className="text-body-strong text-ink">
               {hoveredPoint.venue} {hoveredPoint.opponent}
             </p>
-            <p className="text-gray-600">
+            <p className="tabular-nums text-ink-muted">
               {hoveredPoint.gameDate ?? '-'} • {activeMetric.label}: {activeMetric.format(hoveredPoint.value)}
             </p>
           </div>
         ) : null}
       </div>
-    </div>
+    </Card>
   )
 }
 

@@ -1,0 +1,26 @@
+# Design sources
+
+Vendored copies of the jdanalytics design system. Treat this folder as the source of truth for brand values in code; the client's `src/styles/tokens.css` is generated from `tokens.json` (`npm run tokens` in `fantasy/client`).
+
+| Source | Link | What came from it |
+|---|---|---|
+| Design-system artifact | https://claude.ai/artifact/LaLU5aHYpeajU9FpiessfV | `README.md` (brand book), `tokens.json`, `fonts/`, `logos/`, `components/` |
+| Figma (logo master) | https://www.figma.com/design/IfSO1qYI75ASOX43ljuCQc/Untitled?node-id=5-2 | Node map in `figma/README.md`; logos match `logos/*.svg` |
+
+Synced 2026-11-29 from artifact version `1795995631-c009`.
+
+## Re-syncing
+
+- Tokens, brand book, component specs: re-download the `project/` files from the artifact and replace the matching files here, then run `npm run tokens` in `fantasy/client`.
+- Logos: the artifact stores them as uploaded assets; `project/design-system.json` maps each file name to its asset id. Copy them into `logos/` under their real names, then refresh `fantasy/client/src/assets/brand/` and `fantasy/client/public/favicon.svg`.
+- `components/bundle.js` is a React 18 global build used by the artifact's previews. The app does not load it; the React ports live in `fantasy/client/src/components/ui/`.
+
+## Licences
+
+Plus Jakarta Sans and Inter are under the SIL Open Font License 1.1.
+
+OG card fonts (static TTFs for Pillow, in `fantasy/server/api/fonts/`, licence texts alongside as `OFL-*.txt`), fetched from Fontsource 5.2.8 via jsDelivr:
+
+- `https://cdn.jsdelivr.net/fontsource/fonts/plus-jakarta-sans@5.2.8/latin-{500,700,800}-normal.ttf`
+- `https://cdn.jsdelivr.net/fontsource/fonts/inter@5.2.8/latin-{400,500,600}-normal.ttf`
+- Licence texts: `https://raw.githubusercontent.com/google/fonts/main/ofl/{plusjakartasans,inter}/OFL.txt`

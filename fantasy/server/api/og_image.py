@@ -2,6 +2,7 @@
 
 import io
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
@@ -32,6 +33,18 @@ TEAM_COLORS: Dict[str, Tuple[str, str]] = {
 
 DEFAULT_COLORS = ("#334155", "#475569")
 
+_FONT_DIR = Path(__file__).parent / "fonts"
+
+# Dark-theme tokens from design/tokens.json
+BG = (11, 18, 32)
+SURFACE = (18, 27, 45)
+SURFACE_SUNKEN = (7, 12, 23)
+BORDER = (36, 48, 73)
+INK = (238, 242, 247)
+INK_MUTED = (154, 165, 184)
+VOLT = (212, 255, 58)
+DATA_1 = (111, 151, 255)
+
 # Simple in-memory cache with TTL
 _cache: Dict[int, Tuple[bytes, float]] = {}
 _CACHE_TTL = 600  # 10 minutes
@@ -42,23 +55,19 @@ def _hex_to_rgb(hex_color: str) -> Tuple[int, int, int]:
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
-def _is_light(hex_color: str) -> bool:
-    r, g, b = _hex_to_rgb(hex_color)
-    return (r * 299 + g * 587 + b * 114) / 1000 > 160
-
-
-def _get_font(size: int) -> ImageFont.FreeTypeFont:
-    """Try to load a system font, fall back to default."""
-    font_paths = [
+def _get_font(size: int, family: str = "text", weight: int = 500) -> ImageFont.FreeTypeFont:
+    """Load a bundled brand font (display=Plus Jakarta Sans, text=Inter); fall back to system fonts."""
+    name = "plus-jakarta-sans" if family == "display" else "inter"
+    candidates = [
+        _FONT_DIR / f"{name}-latin-{weight}-normal.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/System/Library/Fonts/Helvetica.ttc",
         "/System/Library/Fonts/SFNSText.ttf",
-        "/System/Library/Fonts/SFCompact.ttf",
     ]
-    for path in font_paths:
+    for path in candidates:
         try:
-            return ImageFont.truetype(path, size)
+            return ImageFont.truetype(str(path), size)
         except (OSError, IOError):
             continue
     return ImageFont.load_default()
@@ -151,40 +160,39 @@ def generate_player_card(
     primary_hex, secondary_hex = TEAM_COLORS.get(team_abbr, DEFAULT_COLORS)
     primary = _hex_to_rgb(primary_hex)
     secondary = _hex_to_rgb(secondary_hex)
-    text_color = (17, 24, 39) if _is_light(primary_hex) else (255, 255, 255)
-    muted_color = (
-        (100, 100, 100) if _is_light(primary_hex) else (200, 200, 200)
-    )
 
-    img = Image.new("RGB", (WIDTH, HEIGHT), primary)
+    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(img)
 
-    # Subtle secondary accent strip at bottom
-    draw.rectangle([0, HEIGHT - 60, WIDTH, HEIGHT], fill=secondary)
+    # Team colour accents: header band and thin footer rule
+    draw.rectangle([0, 0, WIDTH, 14], fill=primary)
+    draw.rectangle([0, HEIGHT - 6, WIDTH, HEIGHT], fill=secondary)
 
     # Fonts
-    font_name = _get_font(42)
-    font_sub = _get_font(24)
-    font_stat_label = _get_font(18)
-    font_stat_val = _get_font(22)
-    font_bar_label = _get_font(17)
-    font_small = _get_font(15)
+    font_name = _get_font(44, "display", 800)
+    font_sub = _get_font(24, "text", 500)
+    font_section = _get_font(24, "display", 700)
+    font_stat_label = _get_font(18, "text", 500)
+    font_stat_val = _get_font(24, "display", 700)
+    font_bar_label = _get_font(17, "text", 600)
+    font_small = _get_font(16, "text", 500)
 
-    # Headshot
+    # Headshot on a surface card with a team-colour ring
     headshot_x, headshot_y = 60, 60
     headshot_size = 200
+    draw.rounded_rectangle(
+        [headshot_x - 6, headshot_y - 6, headshot_x + headshot_size + 6, headshot_y + headshot_size + 6],
+        radius=16,
+        fill=SURFACE,
+        outline=primary,
+        width=3,
+    )
     headshot_url = player.get("headshot")
     if headshot_url:
         headshot_img = _fetch_image(headshot_url)
         if headshot_img:
             headshot_img = headshot_img.resize(
                 (headshot_size, headshot_size), Image.LANCZOS
-            )
-            # White background behind headshot
-            draw.rounded_rectangle(
-                [headshot_x - 4, headshot_y - 4, headshot_x + headshot_size + 4, headshot_y + headshot_size + 4],
-                radius=12,
-                fill=(255, 255, 255),
             )
             img.paste(headshot_img, (headshot_x, headshot_y), headshot_img)
 
@@ -203,25 +211,27 @@ def generate_player_card(
             draw.rounded_rectangle(
                 [logo_x, logo_y, logo_x + logo_size, logo_y + logo_size],
                 radius=14,
-                fill=(255, 255, 255),
+                fill=SURFACE,
+                outline=primary,
+                width=3,
             )
-            badge_font = _get_font(24)
+            badge_font = _get_font(26, "display", 800)
             badge_text = str(team_abbr).upper()[:3]
             bbox = draw.textbbox((0, 0), badge_text, font=badge_font)
             text_w = bbox[2] - bbox[0]
             text_h = bbox[3] - bbox[1]
-            text_x = logo_x + (logo_size - text_w) / 2
+            text_x = logo_x + (logo_size - text_w) / 2 - bbox[0]
             text_y = logo_y + (logo_size - text_h) / 2 - bbox[1]
-            draw.text((text_x, text_y), badge_text, fill=primary, font=badge_font)
+            draw.text((text_x, text_y), badge_text, fill=INK, font=badge_font)
 
     # Player name
     name_x = headshot_x + headshot_size + 40
     name = f"{player.get('firstName', '')} {player.get('lastName', '')}".upper()
-    draw.text((name_x, 70), name, fill=text_color, font=font_name)
+    draw.text((name_x, 70), name, fill=INK, font=font_name)
 
     # Position + team
     pos_team = f"{player.get('position', '')}  ·  {team_abbr}"
-    draw.text((name_x, 120), pos_team, fill=muted_color, font=font_sub)
+    draw.text((name_x, 120), pos_team, fill=INK_MUTED, font=font_sub)
 
     # Season stat line
     is_goalie = season_type == "goalie"
@@ -243,8 +253,8 @@ def generate_player_card(
 
     x_offset = name_x
     for label, value in stat_items:
-        draw.text((x_offset, stat_y), str(label), fill=muted_color, font=font_stat_label)
-        draw.text((x_offset, stat_y + 22), str(value), fill=text_color, font=font_stat_val)
+        draw.text((x_offset, stat_y), str(label), fill=INK_MUTED, font=font_stat_label)
+        draw.text((x_offset, stat_y + 24), str(value), fill=INK, font=font_stat_val)
         x_offset += 120
 
     # Percentile bars
@@ -252,56 +262,43 @@ def generate_player_card(
     labels_map = _GOALIE_LABELS if is_goalie else _SKATER_LABELS
 
     bar_x = 60
-    bar_y_start = 310
+    bar_y_start = 330
     bar_height = 20
-    bar_max_width = 340
+    bar_max_width = 330
     bar_spacing = 40
 
     if percentiles:
-        # Section title
-        draw.text((bar_x, bar_y_start - 35), "League Percentiles", fill=text_color, font=font_sub)
+        draw.text((bar_x, bar_y_start - 45), "League percentiles", fill=INK, font=font_section)
+
+        # The single volt moment: the player's best percentile
+        top_key = max(labels_map, key=lambda k: percentiles.get(k, 50))
 
         for i, (key, label) in enumerate(labels_map.items()):
             pct = percentiles.get(key, 50)
             y = bar_y_start + i * bar_spacing
 
-            # Label
-            draw.text((bar_x, y), label, fill=muted_color, font=font_bar_label)
+            draw.text((bar_x, y), label, fill=INK_MUTED, font=font_bar_label)
 
-            # Bar background
-            bx = bar_x + 60
+            bx = bar_x + 76
             draw.rounded_rectangle(
                 [bx, y + 2, bx + bar_max_width, y + bar_height],
                 radius=4,
-                fill=(*text_color, 40) if len(text_color) == 3 else text_color,
+                fill=SURFACE,
             )
-            # Muted bar background (use a slightly transparent version of text color)
-            bg_bar_color = tuple(
-                min(255, c + (180 if _is_light(primary_hex) else -80)) for c in primary
-            )
-            draw.rounded_rectangle(
-                [bx, y + 2, bx + bar_max_width, y + bar_height],
-                radius=4,
-                fill=bg_bar_color,
-            )
-
-            # Filled bar
             fill_width = max(6, int(bar_max_width * pct / 100))
             draw.rounded_rectangle(
                 [bx, y + 2, bx + fill_width, y + bar_height],
                 radius=4,
-                fill=secondary,
+                fill=VOLT if key == top_key else DATA_1,
             )
-
-            # Percentage text
             draw.text(
-                (bx + bar_max_width + 10, y),
+                (bx + bar_max_width + 12, y),
                 f"{pct}%",
-                fill=text_color,
+                fill=INK,
                 font=font_bar_label,
             )
 
-    # Right side: larger stat highlight
+    # Right side: larger stat highlight on a surface panel
     right_x = 700
     right_y = 310
     if not is_goalie:
@@ -317,26 +314,34 @@ def generate_player_card(
             ("SAVE %", f"{float(season.get('save_pct', 0)):.3f}"),
         ]
 
-    big_font = _get_font(52)
+    draw.rounded_rectangle(
+        [right_x - 30, right_y - 20, WIDTH - 60, right_y + 3 * 85 - 10],
+        radius=16,
+        fill=SURFACE,
+        outline=BORDER,
+        width=1,
+    )
+    big_font = _get_font(56, "display", 800)
+    label_font = _get_font(20, "text", 600)
     for i, (label, val) in enumerate(highlight_stats):
         y = right_y + i * 85
-        draw.text((right_x, y), str(val), fill=text_color, font=big_font)
-        draw.text((right_x + 160, y + 20), label, fill=muted_color, font=font_sub)
+        draw.text((right_x, y), str(val), fill=INK, font=big_font)
+        draw.text((right_x + 190, y + 28), label, fill=INK_MUTED, font=label_font)
 
-    # Footer
-    footer_text_color = (
-        (17, 24, 39) if _is_light(secondary_hex) else (255, 255, 255)
-    )
-    draw.text((30, HEIGHT - 42), "jdanalytics.vercel.app", fill=footer_text_color, font=font_small)
+    # Footer: wordmark (jd ExtraBold, analytics Medium) + volt dot
+    wm_y = HEIGHT - 48
+    font_wm_jd = _get_font(22, "display", 800)
+    font_wm_rest = _get_font(22, "display", 500)
+    jd_w = draw.textlength("jd", font=font_wm_jd)
+    draw.text((60, wm_y), "jd", fill=INK, font=font_wm_jd)
+    draw.text((60 + jd_w, wm_y), "analytics", fill=INK, font=font_wm_rest)
 
     season_id = season.get("season_id")
     if season_id:
         s = str(season_id)
         season_label = f"{s[:4]}-{s[4:]}" if len(s) == 8 else str(season_id)
-        # Right-align
-        bbox = draw.textbbox((0, 0), season_label, font=font_small)
-        tw = bbox[2] - bbox[0]
-        draw.text((WIDTH - 30 - tw, HEIGHT - 42), season_label, fill=footer_text_color, font=font_small)
+        tw = draw.textlength(season_label, font=font_small)
+        draw.text((WIDTH - 60 - tw, HEIGHT - 44), season_label, fill=INK_MUTED, font=font_small)
 
     # Export
     buf = io.BytesIO()

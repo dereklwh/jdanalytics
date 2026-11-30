@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Card } from './ui'
 
 const CHART_SIZE = 380
 const CENTER = CHART_SIZE / 2
@@ -28,7 +29,7 @@ export default function PlayerRadarChart({
   seasonType = 'skater',
   leaguePlayers = [],
   seasonId = null,
-  teamColor = '#4f46e5',
+  teamColor = 'var(--data-1)',
   loading = false,
   error = null,
 }) {
@@ -47,28 +48,25 @@ export default function PlayerRadarChart({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h3 className="text-lg font-semibold text-gray-800">Player Profile Radar</h3>
-        <p className="text-sm text-gray-500 mt-2">Loading league context...</p>
-      </div>
+      <Card title="Player Profile Radar">
+        <p className="text-body text-ink-muted">Loading league context...</p>
+      </Card>
     )
   }
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h3 className="text-lg font-semibold text-gray-800">Player Profile Radar</h3>
-        <p className="text-sm text-red-600 mt-2">{error}</p>
-      </div>
+      <Card title="Player Profile Radar">
+        <p className="text-body text-negative">{error}</p>
+      </Card>
     )
   }
 
   if (!season || !leaguePlayers.length) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h3 className="text-lg font-semibold text-gray-800">Player Profile Radar</h3>
-        <p className="text-sm text-gray-500 mt-2">Not enough league data to calculate percentiles.</p>
-      </div>
+      <Card title="Player Profile Radar">
+        <p className="text-body text-ink-muted">Not enough league data to calculate percentiles.</p>
+      </Card>
     )
   }
 
@@ -92,17 +90,11 @@ export default function PlayerRadarChart({
   const rings = Array.from({ length: RING_COUNT }, (_, i) => ((i + 1) / RING_COUNT) * OUTER_RADIUS)
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-800">Player Profile Radar</h3>
-          <p className="text-sm text-gray-500">
-            Percentiles vs {leaguePlayers.length} {seasonType === 'goalie' ? 'goalies' : 'skaters'} in season {seasonId ?? '-'}.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
+    <Card
+      title="Player Profile Radar"
+      subtitle={`Percentiles vs ${leaguePlayers.length} ${seasonType === 'goalie' ? 'goalies' : 'skaters'} in season ${seasonId ?? '-'}.`}
+    >
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="overflow-x-auto">
           <svg
             viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`}
@@ -121,8 +113,8 @@ export default function PlayerRadarChart({
                 <path
                   key={radius}
                   d={`${ringPoints} Z`}
-                  fill={ringIndex % 2 === 0 ? '#f9fafb' : '#ffffff'}
-                  stroke="#e5e7eb"
+                  fill={ringIndex % 2 === 0 ? 'var(--surface-sunken)' : 'var(--surface)'}
+                  stroke="var(--border)"
                   strokeWidth="1"
                 />
               )
@@ -135,7 +127,7 @@ export default function PlayerRadarChart({
                 y1={CENTER}
                 x2={point.axisX}
                 y2={point.axisY}
-                stroke="#d1d5db"
+                stroke="var(--border-control)"
                 strokeWidth="1"
               />
             ))}
@@ -144,7 +136,7 @@ export default function PlayerRadarChart({
 
             {axisPoints.map((point) => (
               <g key={`${point.key}-point`}>
-                <circle cx={point.valueX} cy={point.valueY} r="4.2" fill={teamColor} />
+                <circle cx={point.valueX} cy={point.valueY} r="4.2" fill={teamColor} stroke="var(--surface)" strokeWidth="1.5" />
                 <title>{`${point.label}: ${point.format(point.playerValue)} (${point.percentile}th percentile)`}</title>
               </g>
             ))}
@@ -157,7 +149,8 @@ export default function PlayerRadarChart({
                 textAnchor={labelAnchor(point.labelX)}
                 fontSize="11"
                 fontWeight="600"
-                fill="#374151"
+                fill="var(--ink-muted)"
+                className="font-text"
               >
                 {point.label}
               </text>
@@ -167,18 +160,18 @@ export default function PlayerRadarChart({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {metrics.map((metric) => (
-            <div key={`${metric.key}-metric`} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-              <p className="text-xs font-medium text-gray-600">{metric.label}</p>
-              <p className="text-base font-semibold text-gray-900 mt-0.5">{metric.format(metric.playerValue)}</p>
-              <div className="mt-2 h-2 rounded bg-gray-200 overflow-hidden">
-                <div className="h-full rounded" style={{ width: `${metric.percentile}%`, backgroundColor: teamColor }} />
+            <div key={`${metric.key}-metric`} className="rounded-md border border-border bg-surface-sunken p-3">
+              <p className="text-caption text-ink-muted">{metric.label}</p>
+              <p className="mt-0.5 text-body-strong tabular-nums text-ink">{metric.format(metric.playerValue)}</p>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
+                <div className="h-full rounded-full" style={{ width: `${metric.percentile}%`, backgroundColor: teamColor }} />
               </div>
-              <p className="text-xs text-gray-500 mt-1">{metric.percentile}th percentile</p>
+              <p className="mt-1 text-caption tabular-nums text-ink-muted">{metric.percentile}th percentile</p>
             </div>
           ))}
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 
