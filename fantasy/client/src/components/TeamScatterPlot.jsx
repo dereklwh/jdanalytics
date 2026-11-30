@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Card } from './ui'
 import { useTheme } from '../theme/ThemeProvider'
+import { spreadBubbles } from '../utils/spreadBubbles'
 import { getTeamColors, chartTeamColor, getTeamLogoUrl, teamAbbrFromName } from '../utils/teamColors'
 
 const CHART_WIDTH = 860
@@ -62,6 +63,11 @@ export default function TeamScatterPlot({ standings = [], onSelect }) {
   const yScale = (value) => PADDING.top + ((yDomain.max - value) / yDomain.range) * innerHeight
   const radiusScale = (value) => 9 + ((value - ptsDomain.min) / ptsDomain.range) * 14
 
+  const laidOut = spreadBubbles(
+    points.map((p) => ({ ...p, x: xScale(p.gf), y: yScale(p.ga), r: radiusScale(p.pts) })),
+    { left: PADDING.left, right: PADDING.left + innerWidth, top: PADDING.top, bottom: PADDING.top + innerHeight },
+  )
+
   const xAxisLabel = standings.every((team) => hasNumericValue(team.goals_for_per_game))
     ? 'Goals For per Game'
     : 'Goals For'
@@ -73,7 +79,7 @@ export default function TeamScatterPlot({ standings = [], onSelect }) {
     <Card
       title="Offense vs Defense Scatter"
       className="w-full"
-      action={<p className="text-caption text-ink-muted">Bubble size = points</p>}
+      action={<p className="text-caption text-ink-muted">Bubble size = points. Overlaps nudged apart; hover for exact values.</p>}
     >
       <svg
         viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
@@ -96,11 +102,9 @@ export default function TeamScatterPlot({ standings = [], onSelect }) {
         <line x1={PADDING.left} y1={PADDING.top + innerHeight} x2={PADDING.left + innerWidth} y2={PADDING.top + innerHeight} stroke="var(--border-control)" />
         <line x1={PADDING.left} y1={PADDING.top} x2={PADDING.left} y2={PADDING.top + innerHeight} stroke="var(--border-control)" />
 
-        {points.map((point) => {
+        {laidOut.map((point) => {
           const primary = chartTeamColor(getTeamColors(point.abbr), resolved)
-          const radius = radiusScale(point.pts)
-          const x = xScale(point.gf)
-          const y = yScale(point.ga)
+          const { r: radius, x, y } = point
           const logoUrl = getTeamLogoUrl(point.abbr, resolved)
           const logoSize = radius * 1.45
           const open = () => onSelect?.(point.abbr)

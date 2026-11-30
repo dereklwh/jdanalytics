@@ -26,3 +26,10 @@ OG card fonts (static TTFs for Pillow, in `fantasy/server/api/fonts/`, licence t
 - `https://cdn.jsdelivr.net/fontsource/fonts/plus-jakarta-sans@5.2.8/latin-{500,700,800}-normal.ttf`
 - `https://cdn.jsdelivr.net/fontsource/fonts/inter@5.2.8/latin-{400,500,600}-normal.ttf`
 - Licence texts: `https://raw.githubusercontent.com/google/fonts/main/ofl/{plusjakartasans,inter}/OFL.txt`
+
+iPhone home-screen icon (`fantasy/client/public/apple-touch-icon.png`, 180×180): rendered from `apple-touch-icon.svg` with the corner radius removed, since iOS rounds it:
+
+```bash
+sed 's/ rx="14"//; s/width="256" height="256"/width="180" height="180"/' fantasy/client/public/apple-touch-icon.svg > /tmp/touch.svg
+sips -s format png /tmp/touch.svg --out fantasy/client/public/apple-touch-icon.png
+```

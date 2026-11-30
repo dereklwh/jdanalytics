@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Button, PageShell, Card, Chip, StatTile, DataTable, Loading, EmptyState, ErrorState } from '../components/ui'
+import { Button, PageShell, Card, Chip, SegmentedControl, StatTile, DataTable, Loading, EmptyState, ErrorState } from '../components/ui'
 import PerformanceTrend from '../components/PerformanceTrend'
 import PlayerRadarChart from '../components/PlayerRadarChart'
 import { useTheme } from '../theme/ThemeProvider'
@@ -20,12 +20,14 @@ export default function PlayerDetail() {
   const [radarLoading, setRadarLoading] = useState(false)
   const [radarError, setRadarError] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [seasonView, setSeasonView] = useState('current')
 
   useEffect(() => {
     const fetchPlayer = async () => {
       try {
         setLoading(true)
         setError(null)
+        setSeasonView('current')
         const res = await fetch(`${API_BASE}/players/${id}/detail`)
         if (!res.ok) {
           if (res.status === 404) {
@@ -112,7 +114,11 @@ export default function PlayerDetail() {
   }
 
   const { player, season_type, season, previous_season, form_last_5, home_away_splits, recent_games } = detail
+  const hasPrevious = Number(previous_season?.games_played) > 0
+  const showingPrevious = hasPrevious && seasonView === 'previous'
+  const shown = showingPrevious ? previous_season : season
   const vsLast = (field, kind) => {
+    if (showingPrevious) return {}
     const d = seasonDelta(season, previous_season, field, kind)
     if (!d) return {}
     return {
@@ -205,27 +211,46 @@ export default function PlayerDetail() {
         </div>
       </section>
 
-      <h2 className="mb-4 mt-8 text-heading-2 text-ink">Season Snapshot</h2>
+      <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-heading-2 text-ink">Season Snapshot</h2>
+          {showingPrevious && previous_season.team_abbrev ? (
+            <p className="mt-1 text-caption text-ink-muted">With {previous_season.team_abbrev.split(',').join(' / ')}</p>
+          ) : null}
+        </div>
+        {hasPrevious ? (
+          <SegmentedControl
+            label="Season"
+            accent={false}
+            value={seasonView}
+            onChange={setSeasonView}
+            options={[
+              { value: 'current', label: seasonLabel(season?.season_id) },
+              { value: 'previous', label: seasonLabel(previous_season.season_id) },
+            ]}
+          />
+        ) : null}
+      </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatTile label="Games Played" value={season?.games_played ?? 0} />
+        <StatTile label="Games Played" value={shown?.games_played ?? 0} />
         {isGoalie ? (
           <>
-            <StatTile label="Save %" value={formatDec(season?.save_pct, 3)} highlight {...vsLast('save_pct', 'diff')} />
-            <StatTile label="GAA" value={formatDec(season?.goals_against_average, 2)} lowerIsBetter {...vsLast('goals_against_average', 'diff')} />
-            <StatTile label="Record" value={goalieRecord(season)} />
+            <StatTile label="Save %" value={formatDec(shown?.save_pct, 3)} highlight {...vsLast('save_pct', 'diff')} />
+            <StatTile label="GAA" value={formatDec(shown?.goals_against_average, 2)} lowerIsBetter {...vsLast('goals_against_average', 'diff')} />
+            <StatTile label="Record" value={goalieRecord(shown)} />
           </>
         ) : (
           <>
-            <StatTile label="Points" value={season?.points ?? 0} highlight {...vsLast('points', 'perGame')} />
-            <StatTile label="Goals" value={season?.goals ?? 0} {...vsLast('goals', 'perGame')} />
-            <StatTile label="Assists" value={season?.assists ?? 0} {...vsLast('assists', 'perGame')} />
+            <StatTile label="Points" value={shown?.points ?? 0} highlight {...vsLast('points', 'perGame')} />
+            <StatTile label="Goals" value={shown?.goals ?? 0} {...vsLast('goals', 'perGame')} />
+            <StatTile label="Assists" value={shown?.assists ?? 0} {...vsLast('assists', 'perGame')} />
           </>
         )}
       </div>
 
       <Card title="Advanced Season Stats" className="mt-6">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {(isGoalie ? getAdvancedGoalieMetrics(season) : getAdvancedSkaterMetrics(season)).map((metric) => (
+          {(isGoalie ? getAdvancedGoalieMetrics(shown) : getAdvancedSkaterMetrics(shown)).map((metric) => (
             <Metric key={metric.label} label={metric.label} value={metric.value} />
           ))}
         </div>
@@ -330,6 +355,12 @@ function Metric({ label, value }) {
       <p className="text-body-strong tabular-nums text-ink">{value ?? '-'}</p>
     </div>
   )
+}
+
+// 20252026 -> 2025-26
+function seasonLabel(seasonId) {
+  const text = String(seasonId ?? '')
+  return text.length === 8 ? `${text.slice(0, 4)}-${text.slice(6)}` : text
 }
 
 function formatDec(value, digits = 2) {
