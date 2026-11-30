@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTweened } from '../hooks/useTweened'
 import { Card, SegmentedControl } from './ui'
 
 const CHART_WIDTH = 760
@@ -6,17 +7,28 @@ const CHART_HEIGHT = 260
 const PADDING = { top: 18, right: 18, bottom: 36, left: 44 }
 
 const SKATER_METRICS = [
-  { key: 'goals', label: 'G', value: (game) => toNumber(game.goals), format: (value) => `${Math.round(value)}` },
-  { key: 'assists', label: 'A', value: (game) => toNumber(game.assists), format: (value) => `${Math.round(value)}` },
-  { key: 'points', label: 'PTS', value: (game) => toNumber(game.points), format: (value) => `${Math.round(value)}` },
-  { key: 'shots', label: 'Shots', value: (game) => toNumber(game.shots), format: (value) => `${Math.round(value)}` },
+  { key: 'goals', integer: true, label: 'G', value: (game) => toNumber(game.goals), format: (value) => `${Math.round(value)}` },
+  { key: 'assists', integer: true, label: 'A', value: (game) => toNumber(game.assists), format: (value) => `${Math.round(value)}` },
+  { key: 'points', integer: true, label: 'PTS', value: (game) => toNumber(game.points), format: (value) => `${Math.round(value)}` },
+  { key: 'shots', integer: true, label: 'Shots', value: (game) => toNumber(game.shots), format: (value) => `${Math.round(value)}` },
 ]
 
 const GOALIE_METRICS = [
-  { key: 'saves', label: 'Saves', value: (game) => toNumber(game.saves), format: (value) => `${Math.round(value)}` },
-  { key: 'goals_against', label: 'GA', value: (game) => toNumber(game.goals_against), format: (value) => `${Math.round(value)}` },
+  { key: 'saves', integer: true, label: 'Saves', value: (game) => toNumber(game.saves), format: (value) => `${Math.round(value)}` },
+  { key: 'goals_against', integer: true, label: 'GA', value: (game) => toNumber(game.goals_against), format: (value) => `${Math.round(value)}` },
   { key: 'save_pct', label: 'SV%', value: (game) => toPercent(game.save_pct), format: (value) => `${value.toFixed(1)}%` },
 ]
+
+// Whole-number ticks for count stats, so a max of 1 doesn't label the axis 0, 0, 1, 1, 1.
+function axis(maxValue, integer) {
+  if (!integer) {
+    const top = Math.max(maxValue, 1)
+    return { top, ticks: [0, 0.25, 0.5, 0.75, 1].map((r) => r * top) }
+  }
+  const step = Math.max(1, Math.ceil(Math.max(maxValue, 1) / 4))
+  const count = Math.max(1, Math.ceil(Math.max(maxValue, 1) / step))
+  return { top: step * count, ticks: Array.from({ length: count + 1 }, (_, i) => i * step) }
+}
 
 export default function PerformanceTrend({ games = [], isGoalie = false, teamColor = 'var(--data-1)' }) {
   const metrics = isGoalie ? GOALIE_METRICS : SKATER_METRICS
@@ -36,6 +48,13 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
     }))
   }, [activeMetric, games])
 
+  const innerWidth = CHART_WIDTH - PADDING.left - PADDING.right
+  const innerHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom
+  const baseline = PADDING.top + innerHeight
+  const { top, ticks } = axis(Math.max(0, ...data.map((point) => point.value)), activeMetric.integer)
+  const toY = (value) => baseline - (value / top) * innerHeight
+  const tweenedYs = useTweened(data.map((point) => toY(point.value)))
+
   if (!data.length) {
     return (
       <Card title="Performance Trend">
@@ -44,19 +63,11 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
     )
   }
 
-  const innerWidth = CHART_WIDTH - PADDING.left - PADDING.right
-  const innerHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom
-  const maxValue = Math.max(...data.map((point) => point.value), 1)
-  const minValue = 0
-  const valueRange = Math.max(maxValue - minValue, 1)
-
   const points = data.map((point, index) => {
     const x = data.length > 1
       ? PADDING.left + (index / (data.length - 1)) * innerWidth
       : PADDING.left + innerWidth / 2
-    const yRatio = (point.value - minValue) / valueRange
-    const y = PADDING.top + innerHeight - (yRatio * innerHeight)
-    return { ...point, x, y }
+    return { ...point, x, y: tweenedYs[index], targetY: toY(point.value) }
   })
 
   const linePath = points
@@ -64,13 +75,9 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
     .join(' ')
 
   const lastPoint = points[points.length - 1]
-  const areaPath = `${linePath} L ${lastPoint.x.toFixed(2)} ${(PADDING.top + innerHeight).toFixed(2)} L ${points[0].x.toFixed(2)} ${(PADDING.top + innerHeight).toFixed(2)} Z`
+  const areaPath = `${linePath} L ${lastPoint.x.toFixed(2)} ${baseline.toFixed(2)} L ${points[0].x.toFixed(2)} ${baseline.toFixed(2)} Z`
 
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-    const value = minValue + (ratio * valueRange)
-    const y = PADDING.top + innerHeight - (ratio * innerHeight)
-    return { ratio, value, y }
-  })
+  const yTicks = ticks.map((value) => ({ value, y: toY(value), base: value === 0 }))
 
   return (
     <Card
@@ -93,14 +100,14 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
           aria-label={`Recent game ${activeMetric.label} trend`}
         >
           {yTicks.map((tick) => (
-            <g key={tick.ratio}>
+            <g key={`${activeMetric.key}-${tick.value}`} className="trend-tick">
               <line
                 x1={PADDING.left}
                 y1={tick.y}
                 x2={PADDING.left + innerWidth}
                 y2={tick.y}
                 stroke="var(--border)"
-                strokeDasharray={tick.ratio === 0 ? '0' : '4 4'}
+                strokeDasharray={tick.base ? '0' : '4 4'}
               />
               <text
                 x={PADDING.left - 10}
@@ -163,7 +170,7 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
             className="absolute z-10 pointer-events-none rounded-md border border-border bg-surface px-3 py-2 shadow-md text-caption"
             style={{
               left: `${Math.max(8, Math.min(88, (hoveredPoint.x / CHART_WIDTH) * 100))}%`,
-              top: `${Math.max(4, ((hoveredPoint.y / CHART_HEIGHT) * 100) - 14)}%`,
+              top: `${Math.max(4, ((hoveredPoint.targetY / CHART_HEIGHT) * 100) - 14)}%`,
               transform: 'translate(-50%, -100%)',
             }}
           >

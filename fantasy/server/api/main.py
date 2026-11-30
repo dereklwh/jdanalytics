@@ -12,6 +12,7 @@ from .cache import (
     timed_set,
     get_refresh_state,
     current_team,
+    points_pace_change,
 )
 from .supa import supa, fetch_all
 from .og_image import generate_player_card
@@ -170,6 +171,21 @@ def _build_season_players() -> List[Dict[str, Any]]:
         .eq("season_id", season_id)
     )
 
+    previous_id = _previous_season_id(season_id)
+    previous_rows = [
+        *fetch_all(
+            lambda: client.table("player_season_stats")
+            .select("player_id, games_played, points")
+            .eq("season_id", previous_id)
+        ),
+        *fetch_all(
+            lambda: client.table("goalie_season_stats")
+            .select("player_id, games_played, points")
+            .eq("season_id", previous_id)
+        ),
+    ]
+    previous_by_player = {r.get("player_id"): r for r in previous_rows}
+
     # Track which player_ids are goalies so we can assign position="G"
     goalie_ids: set = {row.get("player_id") for row in goalie_rows if row.get("player_id") is not None}
 
@@ -194,6 +210,7 @@ def _build_season_players() -> List[Dict[str, Any]]:
             position = db_row.get("position") or cache_row.get("position") or "G"
         else:
             position = row.get("position_code") or db_row.get("position") or cache_row.get("position")
+        previous = previous_by_player.get(player_id) or {}
         rows.append({
             "id": player_id,
             "Player ID": player_id,
@@ -206,6 +223,10 @@ def _build_season_players() -> List[Dict[str, Any]]:
             "goals": int(_num(row.get("goals"))),
             "assists": int(_num(row.get("assists"))),
             "points": int(_num(row.get("points"))),
+            "pointsPaceChange": None if player_id in goalie_ids else points_pace_change(
+                row.get("games_played"), row.get("points"),
+                previous.get("games_played"), previous.get("points"),
+            ),
         })
     return rows
 
@@ -248,10 +269,15 @@ def players(response: Response,
         filtered = [p for p in filtered if p.get("teamAbbr", "").upper() == team.upper()]
 
     # sorting
-    valid_sort_fields = ["points", "goals", "assists", "gamesPlayed", "firstName", "lastName"]
+    valid_sort_fields = ["points", "goals", "assists", "gamesPlayed", "firstName", "lastName", "pointsPaceChange"]
     if sort_by in valid_sort_fields:
         reverse = sort_order.lower() == "desc"
-        if sort_by in {"firstName", "lastName"}:
+        if sort_by == "pointsPaceChange":
+            # Players with no fair comparison (rookies, small samples) always go last.
+            ranked = [p for p in filtered if p.get(sort_by) is not None]
+            unranked = [p for p in filtered if p.get(sort_by) is None]
+            filtered = sorted(ranked, key=lambda p: p[sort_by], reverse=reverse) + unranked
+        elif sort_by in {"firstName", "lastName"}:
             filtered = sorted(filtered, key=lambda p: (p.get(sort_by) or "").lower(), reverse=reverse)
         else:
             filtered = sorted(filtered, key=lambda p: p.get(sort_by) or 0, reverse=reverse)
@@ -380,32 +406,17 @@ def player_radar_context(
     return result
 
 
-def _latest_season_row(player_id: int, table: str) -> Dict[str, Any]:
+def _season_rows(player_id: int, table: str) -> List[Dict[str, Any]]:
+    """Every regular-season row stored for the player, newest first."""
     response = (
         client
         .table(table)
         .select("*")
         .eq("player_id", player_id)
         .order("season_id", desc=True)
-        .limit(1)
         .execute()
     )
-    rows = response.data or []
-    return rows[0] if rows else {}
-
-
-def _season_row(player_id: int, table: str, season_id: int) -> Dict[str, Any]:
-    response = (
-        client
-        .table(table)
-        .select("*")
-        .eq("player_id", player_id)
-        .eq("season_id", season_id)
-        .limit(1)
-        .execute()
-    )
-    rows = response.data or []
-    return rows[0] if rows else {}
+    return response.data or []
 
 
 def _previous_season_id(season_id: int) -> int:
@@ -522,11 +533,10 @@ def player_detail(player_id: int) -> Dict[str, Any]:
     season_table = "goalie_season_stats" if is_goalie else "player_season_stats"
     games_table = "goalie_game_stats" if is_goalie else "player_game_stats"
 
-    season = _latest_season_row(player_id, season_table)
-    previous_season = (
-        _season_row(player_id, season_table, _previous_season_id(int(season["season_id"])))
-        if season else {}
-    )
+    career = _season_rows(player_id, season_table)
+    season = career[0] if career else {}
+    previous_id = _previous_season_id(int(season["season_id"])) if season else None
+    previous_season = next((r for r in career if int(r["season_id"]) == previous_id), {})
     # TODO(#8): Add `games_limit` query param so Player Detail can fetch full-season logs for heatmap/timeline.
     recent_games = _load_recent_games(player_id, games_table, limit=10)
     form = _build_goalie_form(recent_games) if is_goalie else _build_skater_form(recent_games)
@@ -555,6 +565,7 @@ def player_detail(player_id: int) -> Dict[str, Any]:
         "season_type": "goalie" if is_goalie else "skater",
         "season": season,
         "previous_season": previous_season,
+        "career": career,
         "form_last_5": form,
         "home_away_splits": splits,
         "recent_games": recent_games,

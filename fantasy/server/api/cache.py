@@ -51,6 +51,20 @@ def current_team(abbrevs):
         return abbrevs
     return str(abbrevs).split(",")[-1].strip() or None
 
+# Small bases make huge, meaningless swings (1 point -> 10 points is +900%).
+MIN_PACE_GP = 10
+MIN_PREV_GP = 20
+MIN_PREV_TOTAL = 10
+
+
+def points_pace_change(gp, points, prev_gp, prev_points):
+    """% change in points per game vs last season; None when either sample is too small to compare."""
+    gp, points, prev_gp, prev_points = (float(v or 0) for v in (gp, points, prev_gp, prev_points))
+    if gp < MIN_PACE_GP or prev_gp < MIN_PREV_GP or prev_points < MIN_PREV_TOTAL:
+        return None
+    before = prev_points / prev_gp
+    return round((points / gp - before) / before * 100, 1)
+
 def normalize(r: dict) -> dict:
     return {
         "id": r["Player ID"],

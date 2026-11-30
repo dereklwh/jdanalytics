@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Button, PageShell, Card, Chip, SegmentedControl, StatTile, DataTable, Loading, EmptyState, ErrorState } from '../components/ui'
+import { AnimatedNumber, Button, PageShell, Card, Chip, Scout, SegmentedControl, StatTile, DataTable, Loading, EmptyState, ErrorState } from '../components/ui'
 import PerformanceTrend from '../components/PerformanceTrend'
 import PlayerRadarChart from '../components/PlayerRadarChart'
 import { useTheme } from '../theme/ThemeProvider'
 import { getTeamColors, chartTeamColor, getTeamLogoUrl } from '../utils/teamColors'
 import { seasonDelta } from '../utils/seasonDelta'
+import { careerTotals } from '../utils/career'
 
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
@@ -113,7 +114,7 @@ export default function PlayerDetail() {
     )
   }
 
-  const { player, season_type, season, previous_season, form_last_5, home_away_splits, recent_games } = detail
+  const { player, season_type, season, previous_season, career, form_last_5, home_away_splits, recent_games } = detail
   const hasPrevious = Number(previous_season?.games_played) > 0
   const showingPrevious = hasPrevious && seasonView === 'previous'
   const shown = showingPrevious ? previous_season : season
@@ -133,7 +134,7 @@ export default function PlayerDetail() {
   const gameColumns = [
     { key: 'game_date', label: 'Date' },
     { key: 'opponent_abbrev', label: 'Opp' },
-    { key: 'home_road', label: 'H/A' },
+    { key: 'home_road', label: 'H/A', render: (g) => (g.home_road === 'R' ? 'A' : g.home_road) },
     ...(isGoalie
       ? [
           { key: 'goals_against', label: 'GA', numeric: true },
@@ -156,6 +157,33 @@ export default function PlayerDetail() {
     for (const key of numericDefaults) row[key] = g[key] ?? 0
     return row
   })
+
+  const careerSeasons = [...(career ?? [])].sort((a, b) => a.season_id - b.season_id)
+  const careerRows = [
+    ...careerSeasons.map((r) => ({ ...r, id: r.season_id, label: seasonLabel(r.season_id), team: (r.team_abbrev ?? '-').split(',').join(' / ') })),
+    ...(careerSeasons.length > 1 ? [{ ...careerTotals(careerSeasons, isGoalie), id: 'total', label: 'Total', team: '', total: true }] : []),
+  ]
+  const strongIfTotal = (render) => (r) => (r.total ? <span className="font-semibold text-ink">{render(r)}</span> : render(r))
+  const careerColumns = [
+    { key: 'label', label: 'Season', render: strongIfTotal((r) => r.label) },
+    { key: 'team', label: 'Team' },
+    { key: 'games_played', label: 'GP', numeric: true, render: strongIfTotal((r) => n0(r.games_played)) },
+    ...(isGoalie
+      ? [
+          { key: 'record', label: 'W-L-OT', numeric: true, render: strongIfTotal((r) => goalieRecord(r)) },
+          { key: 'save_pct', label: 'SV%', numeric: true, render: strongIfTotal((r) => formatDec(r.save_pct, 3)) },
+          { key: 'goals_against_average', label: 'GAA', numeric: true, render: strongIfTotal((r) => formatDec(r.goals_against_average, 2)) },
+          { key: 'shutouts', label: 'SO', numeric: true, render: strongIfTotal((r) => n0(r.shutouts)) },
+        ]
+      : [
+          { key: 'goals', label: 'G', numeric: true, render: strongIfTotal((r) => n0(r.goals)) },
+          { key: 'assists', label: 'A', numeric: true, render: strongIfTotal((r) => n0(r.assists)) },
+          { key: 'points', label: 'PTS', numeric: true, strong: true, render: (r) => n0(r.points) },
+          { key: 'plus_minus', label: '+/-', numeric: true, render: strongIfTotal((r) => signed(r.plus_minus)) },
+          { key: 'points_per_game', label: 'P/GP', numeric: true, render: strongIfTotal((r) => formatDec(r.points_per_game, 2)) },
+        ]),
+  ]
+  const firstSeason = careerSeasons[0]?.season_id
 
   return (
     <PageShell>
@@ -225,8 +253,8 @@ export default function PlayerDetail() {
             value={seasonView}
             onChange={setSeasonView}
             options={[
-              { value: 'current', label: seasonLabel(season?.season_id) },
               { value: 'previous', label: seasonLabel(previous_season.season_id) },
+              { value: 'current', label: seasonLabel(season?.season_id) },
             ]}
           />
         ) : null}
@@ -344,6 +372,27 @@ export default function PlayerDetail() {
           <EmptyState state="resting" title="No games yet this season">I'll be watching from the first faceoff.</EmptyState>
         )}
       </Card>
+
+      {careerRows.length ? (
+        <Card
+          title="Career"
+          className="mt-6"
+          action={<p className="text-caption text-ink-muted">Regular season</p>}
+        >
+          {/* One Scout per screen: the no-games empty state above already uses it. */}
+          {gameRows.length ? (
+            <div className="mb-4 flex items-center gap-3 rounded-md bg-surface-sunken px-4 py-3">
+              <Scout state="waiting" height={48} title="" className="shrink-0" />
+              <p className="text-body text-ink-muted">
+                My notebook starts in {seasonLabel(firstSeason)}. Earlier seasons aren't in yet.
+              </p>
+            </div>
+          ) : (
+            <p className="mb-4 text-body text-ink-muted">Seasons on file start in {seasonLabel(firstSeason)}.</p>
+          )}
+          <DataTable columns={careerColumns} rows={careerRows} />
+        </Card>
+      ) : null}
     </PageShell>
   )
 }
@@ -352,10 +401,13 @@ function Metric({ label, value }) {
   return (
     <div>
       <p className="text-caption text-ink-muted">{label}</p>
-      <p className="text-body-strong tabular-nums text-ink">{value ?? '-'}</p>
+      <p className="text-body-strong tabular-nums text-ink">{value == null ? '-' : <AnimatedNumber value={value} />}</p>
     </div>
   )
 }
+
+const n0 = (v) => (v == null || v === '' ? 0 : v)
+const signed = (v) => (Number(v) > 0 ? `+${v}` : `${n0(v)}`)
 
 // 20252026 -> 2025-26
 function seasonLabel(seasonId) {

@@ -7,7 +7,8 @@ function initials(name) {
   return (name || '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 }
 
-function PlayerCard({ name, position, team, sport, headshot, teamLogo, stats = [], href = '#' }) {
+// note: optional small element beside the team chip, e.g. a change indicator for the active sort.
+function PlayerCard({ name, position, team, sport, headshot, teamLogo, stats = [], note, href = '#' }) {
   const [failed, setFailed] = useState(false)
   return (
     <Link
@@ -42,6 +43,7 @@ function PlayerCard({ name, position, team, sport, headshot, teamLogo, stats = [
               </Chip>
             )}
             {sport && <SportBadge sport={sport} />}
+            {note}
           </div>
         </div>
       </div>

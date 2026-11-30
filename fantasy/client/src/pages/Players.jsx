@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Button, DataTable, EmptyState, ErrorState, Loading, PageShell, PlayerCard, SearchInput, SegmentedControl, Select,
+  Button, DataTable, DeltaChip, EmptyState, ErrorState, Loading, PageShell, PlayerCard, SearchInput, SegmentedControl, Select,
 } from '../components/ui'
 import { useTheme } from '../theme/ThemeProvider'
 import { getTeamLogoUrl } from '../utils/teamColors'
@@ -27,6 +27,15 @@ const SORT_OPTIONS = [
   { value: 'gamesPlayed', label: 'Games Played' },
   { value: 'firstName', label: 'Name' },
 ]
+const PACE = 'pointsPaceChange'
+// Only season stats have a previous season to compare against.
+const PACE_OPTION = { value: PACE, label: 'Points pace vs last season' }
+const formatPct = (v) => `${v}%`
+
+function PaceChip({ value }) {
+  if (value == null) return <span className="text-caption text-ink-subtle" title="Needs 10+ GP this season and last">-</span>
+  return <DeltaChip delta={value} format={formatPct} />
+}
 
 const VIEW_OPTIONS = [
   { value: 'grid', label: 'Grid' },
@@ -159,6 +168,9 @@ export default function Players() {
     { key: 'goals', label: 'G', numeric: true, sortable: true, render: (p) => p.goals ?? 0 },
     { key: 'assists', label: 'A', numeric: true, sortable: true, render: (p) => p.assists ?? 0 },
     { key: 'points', label: 'PTS', numeric: true, sortable: true, strong: true, render: (p) => p.points ?? 0 },
+    ...(statsScope === 'season'
+      ? [{ key: PACE, label: 'PTS pace', numeric: true, sortable: true, render: (p) => <PaceChip value={p[PACE]} /> }]
+      : []),
   ]
   const rows = players.map((p) => ({ ...p, id: playerId(p) }))
 
@@ -187,7 +199,15 @@ export default function Players() {
         />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Select label="Stats" value={statsScope} onChange={resetTo(setStatsScope)} options={SCOPE_OPTIONS} />
+          <Select
+            label="Stats"
+            value={statsScope}
+            onChange={(e) => {
+              if (e.target.value === 'career' && sortBy === PACE) setSortBy('points')
+              resetTo(setStatsScope)(e)
+            }}
+            options={SCOPE_OPTIONS}
+          />
           <Select label="Position" value={position} onChange={resetTo(setPosition)} options={POSITIONS} />
           <Select
             label="Team"
@@ -199,7 +219,7 @@ export default function Players() {
             label="Sort by"
             value={sortBy}
             onChange={resetTo(setSortBy)}
-            options={SORT_OPTIONS}
+            options={statsScope === 'season' ? [...SORT_OPTIONS, PACE_OPTION] : SORT_OPTIONS}
           />
           <div className="flex flex-col justify-end">
             <Button
@@ -252,6 +272,7 @@ export default function Players() {
               teamLogo={player.teamAbbr ? getTeamLogoUrl(player.teamAbbr, theme) : undefined}
               headshot={player.headshot}
               href={`/players/${playerId(player)}`}
+              note={sortBy === PACE ? <PaceChip value={player[PACE]} /> : null}
               stats={[
                 { label: 'GP', value: player.gamesPlayed },
                 { label: 'G', value: player.goals },
