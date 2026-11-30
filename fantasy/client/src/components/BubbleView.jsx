@@ -2,13 +2,26 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { forceSimulation, forceCollide, forceCenter, forceManyBody, forceX, forceY } from 'd3-force'
 import { useTheme } from '../theme/ThemeProvider'
+import { Scout } from './ui'
 import { getTeamColors, chartTeamColor, textOnChartColor } from '../utils/teamColors'
 
 const MIN_RADIUS = 30
 const MAX_RADIUS = 80
 const PUSH_RADIUS = 100
 const PUSH_STRENGTH = 2
-const HELP_STORAGE_KEY = 'bubble_view_help_hidden'
+
+const fullName = (p) => `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim()
+
+// Scout's eye: what stands out among the bubbles in view, in Scout's voice (what it saw, then the number).
+function scoutsEye(players) {
+  const ranked = [...players].sort((a, b) => (b.points ?? 0) - (a.points ?? 0))
+  const [first, second] = ranked
+  if (!first) return null
+  if (!second) return `${fullName(first)} is the only player in view, with ${first.points ?? 0} points.`
+  const gap = (first.points ?? 0) - (second.points ?? 0)
+  if (gap === 0) return `${fullName(first)} and ${fullName(second)} share the lead in this view with ${first.points ?? 0} points.`
+  return `${fullName(first)} leads this view with ${first.points ?? 0} points, ${gap} clear of ${fullName(second)}.`
+}
 
 // Hockey stick emoji cursor
 const STICK_CURSOR = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext x='0' y='28' font-size='28'%3E%F0%9F%8F%92%3C/text%3E%3C/svg%3E") 16 28, auto`
@@ -45,14 +58,8 @@ export default function BubbleView({ players }) {
   const [hoveredId, setHoveredId] = useState(null)
   const [tooltip, setTooltip] = useState(null)
   const [pressedId, setPressedId] = useState(null)
-  const [showHelp, setShowHelp] = useState(true)
   const navigate = useNavigate()
   const { resolved } = useTheme()
-
-  useEffect(() => {
-    const hidden = window.localStorage.getItem(HELP_STORAGE_KEY)
-    setShowHelp(hidden !== '1')
-  }, [])
 
   // Responsive height: clamp between 480–720 based on width
   const height = Math.min(720, Math.max(480, Math.round(dimensions.width * 0.6)))
@@ -202,134 +209,111 @@ export default function BubbleView({ players }) {
       ref={containerRef}
       className="relative mt-4 w-full rounded-lg border border-border bg-surface-sunken shadow-sm"
     >
-      {showHelp ? (
-        <div className="absolute left-3 top-3 z-10 max-w-xs rounded-md border border-border bg-surface px-3 py-2 text-caption text-ink-muted shadow-md">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-body-strong text-ink">Bubble View Controls</p>
-              <p>Hold and drag a bubble to move it.</p>
-              <p>Release to let bubbles settle.</p>
-              <p>Click a bubble to open player details.</p>
-              <p>Press Tab + Enter to open with keyboard.</p>
-            </div>
-            <button
-              type="button"
-              className="shrink-0 rounded-sm px-2 py-0.5 text-ink-muted hover:bg-surface-sunken hover:text-ink"
-              onClick={() => {
-                setShowHelp(false)
-                window.localStorage.setItem(HELP_STORAGE_KEY, '1')
-              }}
-              aria-label="Dismiss bubble view help"
-            >
-              x
-            </button>
-          </div>
+      {/* Scout stays out of the plot area: it reports from the band above the bubbles. */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-t-lg border-b border-border bg-surface px-4 py-3">
+        <div className="flex min-w-0 flex-1 basis-80 items-center gap-3">
+          <Scout state={pressedId ? 'tracking' : 'highlighting'} height={48} title="" className="shrink-0" />
+          <p className="text-body text-ink">
+            <span className="font-semibold">Scout's eye:</span> {scoutsEye(players)}
+          </p>
         </div>
-      ) : (
-        <button
-          type="button"
-          className="absolute left-3 top-3 z-10 rounded-md border border-border bg-surface px-2 py-1 text-caption text-ink-muted shadow-sm hover:text-ink"
-          onClick={() => {
-            setShowHelp(true)
-            window.localStorage.removeItem(HELP_STORAGE_KEY)
-          }}
+        <p className="text-caption text-ink-muted">Drag a bubble to move it. Click it, or press Enter, to open the player.</p>
+      </div>
+
+      <div className="relative">
+        <svg
+          ref={svgRef}
+          width={dimensions.width}
+          height={height}
+          className="w-full touch-none"
+          style={{ cursor: STICK_CURSOR }}
+          role="img"
+          aria-label="Player bubbles sized by points"
+          onPointerMove={onSvgPointerMove}
         >
-          Show bubble help
-        </button>
-      )}
+          <defs>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
 
-      <svg
-        ref={svgRef}
-        width={dimensions.width}
-        height={height}
-        className="w-full touch-none"
-        style={{ cursor: STICK_CURSOR }}
-        role="img"
-        aria-label="Player bubbles sized by points"
-        onPointerMove={onSvgPointerMove}
-      >
-        <defs>
-          <filter id="glow">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
+          {nodes.map(node => {
+            const colors = getTeamColors(node.teamAbbr)
+            const fill = chartTeamColor(colors, resolved)
+            const textColor = textOnChartColor(fill, resolved)
+            const isHovered = hoveredId === node.id
+            const isPressed = pressedId === node.id
+            const label = getBubbleLabel(node)
+            const showPoints = node.radius > 35
 
-        {nodes.map(node => {
-          const colors = getTeamColors(node.teamAbbr)
-          const fill = chartTeamColor(colors, resolved)
-          const textColor = textOnChartColor(fill, resolved)
-          const isHovered = hoveredId === node.id
-          const isPressed = pressedId === node.id
-          const label = getBubbleLabel(node)
-          const showPoints = node.radius > 35
-
-          return (
-            <g
-              key={node.id}
-              transform={`translate(${node.x}, ${node.y})`}
-              tabIndex={0}
-              role="button"
-              aria-label={`${node.firstName} ${node.lastName}, ${node.points} points`}
-              onPointerDown={e => onPointerDown(e, node)}
-              onPointerMove={e => onPointerMove(e, node)}
-              onPointerUp={e => onPointerUp(e, node)}
-              onPointerEnter={e => showTooltip(e, node)}
-              onPointerLeave={hideTooltip}
-              onKeyDown={e => onKeyDown(e, node)}
-              className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              style={{
-                cursor: 'pointer',
-                filter: isHovered ? 'url(#glow)' : undefined,
-              }}
-            >
-              <circle
-                r={node.radius * (isPressed ? 0.95 : 1)}
-                fill={fill}
-                stroke="var(--surface)"
-                strokeWidth={isHovered ? 5 : 3}
-                opacity={0.9}
-              />
-              <text
-                textAnchor="middle"
-                dy={showPoints ? '-0.3em' : '0.35em'}
-                fill={textColor}
-                fontSize={node.radius > 50 ? 11 : 13}
-                fontWeight="600"
-                pointerEvents="none"
+            return (
+              <g
+                key={node.id}
+                transform={`translate(${node.x}, ${node.y})`}
+                tabIndex={0}
+                role="button"
+                aria-label={`${node.firstName} ${node.lastName}, ${node.points} points`}
+                onPointerDown={e => onPointerDown(e, node)}
+                onPointerMove={e => onPointerMove(e, node)}
+                onPointerUp={e => onPointerUp(e, node)}
+                onPointerEnter={e => showTooltip(e, node)}
+                onPointerLeave={hideTooltip}
+                onKeyDown={e => onKeyDown(e, node)}
+                className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                style={{
+                  cursor: 'pointer',
+                  filter: isHovered ? 'url(#glow)' : undefined,
+                }}
               >
-                {label}
-              </text>
-              {showPoints && (
+                <circle
+                  r={node.radius * (isPressed ? 0.95 : 1)}
+                  fill={fill}
+                  stroke="var(--surface)"
+                  strokeWidth={isHovered ? 5 : 3}
+                  opacity={0.9}
+                />
                 <text
                   textAnchor="middle"
-                  dy="1em"
+                  dy={showPoints ? '-0.3em' : '0.35em'}
                   fill={textColor}
-                  fontSize={14}
-                  fontWeight="bold"
+                  fontSize={node.radius > 50 ? 11 : 13}
+                  fontWeight="600"
                   pointerEvents="none"
                 >
-                  {node.points} pts
+                  {label}
                 </text>
-              )}
-            </g>
-          )
-        })}
-      </svg>
+                {showPoints && (
+                  <text
+                    textAnchor="middle"
+                    dy="1em"
+                    fill={textColor}
+                    fontSize={14}
+                    fontWeight="bold"
+                    pointerEvents="none"
+                  >
+                    {node.points} pts
+                  </text>
+                )}
+              </g>
+            )
+          })}
+        </svg>
 
-      {tooltip && (
-        <div
-          className="absolute pointer-events-none -translate-x-1/2 rounded-md border border-border bg-surface px-3 py-2 text-caption text-ink shadow-md"
-          style={{ left: tooltip.x, top: Math.max(0, tooltip.y - 8) }}
-        >
-          <p className="text-body-strong">{tooltip.node.firstName} {tooltip.node.lastName}</p>
-          <p className="text-ink-muted">{tooltip.node.position} &middot; {tooltip.node.teamAbbr}</p>
-          <p className="tabular-nums">{tooltip.node.goals}G {tooltip.node.assists}A &middot; {tooltip.node.gamesPlayed} GP</p>
-        </div>
-      )}
+        {tooltip && (
+          <div
+            className="absolute pointer-events-none -translate-x-1/2 rounded-md border border-border bg-surface px-3 py-2 text-caption text-ink shadow-md"
+            style={{ left: tooltip.x, top: Math.max(0, tooltip.y - 8) }}
+          >
+            <p className="text-body-strong">{tooltip.node.firstName} {tooltip.node.lastName}</p>
+            <p className="text-ink-muted">{tooltip.node.position} &middot; {tooltip.node.teamAbbr}</p>
+            <p className="tabular-nums">{tooltip.node.goals}G {tooltip.node.assists}A &middot; {tooltip.node.gamesPlayed} GP</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
