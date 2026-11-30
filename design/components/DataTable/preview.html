@@ -1,0 +1,6 @@
+<!-- @dsCard group="Data display" height=300 -->
+<div id="root" style="padding:16px;font-family:var(--font-text);color:var(--ink)"></div>
+<script>
+var h = React.createElement, J = window.JDA;
+ReactDOM.createRoot(document.getElementById('root')).render(h(J.DataTable,{rank:true,defaultSort:{key:'pts',dir:'desc'},highlightKey:{field:'name',value:'Nathan MacKinnon'},onRowClick:function(){},caption:'Regular season · min. 10 GP · sample data',columns:[{key:'name',label:'Name',strong:true},{key:'pos',label:'Pos'},{key:'team',label:'Team'},{key:'gp',label:'GP',numeric:true,sortable:true},{key:'g',label:'G',numeric:true,sortable:true},{key:'a',label:'A',numeric:true,sortable:true},{key:'pts',label:'PTS',numeric:true,sortable:true,strong:true}],rows:[{name:'Connor McDavid',pos:'C',team:'EDM',gp:82,g:48,a:84,pts:132},{name:'Nathan MacKinnon',pos:'C',team:'COL',gp:82,g:51,a:89,pts:140},{name:'Nikita Kucherov',pos:'RW',team:'TBL',gp:81,g:44,a:100,pts:144},{name:'Leon Draisaitl',pos:'C',team:'EDM',gp:81,g:41,a:65,pts:106},{name:'Quinn Hughes',pos:'D',team:'VAN',gp:82,g:17,a:75,pts:92}]}));
+</script>

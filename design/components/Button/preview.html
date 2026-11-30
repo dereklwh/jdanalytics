@@ -1,0 +1,6 @@
+<!-- @dsCard group="Actions" height=130 -->
+<div id="root" style="padding:16px;font-family:var(--font-text);color:var(--ink)"></div>
+<script>
+var h = React.createElement, J = window.JDA;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:16}},h('div',{style:{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center'}},h(J.Button,null,'View player'),h(J.Button,{variant:'secondary'},'Compare'),h(J.Button,{variant:'volt'},'Go live'),h(J.Button,{variant:'ghost'},'Reset filters'),h(J.Button,{disabled:true},'Disabled')),h('div',{style:{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center'}},h(J.Button,{size:'sm'},'Small'),h(J.Button,{size:'md'},'Medium'),h(J.Button,{size:'lg'},'Large'))));
+</script>

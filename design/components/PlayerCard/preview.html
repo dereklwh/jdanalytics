@@ -1,0 +1,6 @@
+<!-- @dsCard group="Data display" height=190 -->
+<div id="root" style="padding:16px;font-family:var(--font-text);color:var(--ink)"></div>
+<script>
+var h = React.createElement, J = window.JDA;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:12}},h(J.PlayerCard,{name:'Connor McDavid',position:'C',team:'EDM',sport:'hockey',stats:[{label:'GP',value:82},{label:'G',value:48},{label:'A',value:84},{label:'PTS',value:132}]}),h(J.PlayerCard,{name:'Elias Pettersson',position:'C',team:'VAN',stats:[{label:'GP',value:80},{label:'G',value:17},{label:'A',value:61},{label:'PTS',value:78}]}),h(J.PlayerCard,{name:'Viktor Axelsen',position:'MS',team:'DEN',sport:'badminton',stats:[{label:'M',value:41},{label:'W',value:36},{label:'WIN%',value:88},{label:'RNK',value:1}]})));
+</script>

@@ -1,0 +1,11 @@
+<!-- @dsCard group="Brand" height=320 subtitle="Bird mascot lockups, monograms and icons" -->
+<div id="root" style="padding:16px;font-family:var(--font-text);color:var(--ink)"></div>
+<script>
+var h = React.createElement, J = window.JDA;
+function row(kids, gap){ return h('div',{style:{display:'flex',gap:gap||24,flexWrap:'wrap',alignItems:'center'}},kids); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:20}},
+  row([h(J.Logo,{key:1,height:56}), h(J.Logo,{key:2,variant:'stacked',height:56})],40),
+  row([h(J.Logo,{key:1,variant:'monogram',height:56}), h(J.Logo,{key:2,variant:'monogram',tone:'light',height:56}), h(J.Logo,{key:3,variant:'monogram',tone:'dark',height:56}), h(J.Logo,{key:4,variant:'leafmark',tone:'light',height:56}), h(J.Logo,{key:5,variant:'leafmark',tone:'dark',height:56}), h(J.Logo,{key:6,variant:'leafmark',height:24})]),
+  row([h(J.Logo,{key:1,variant:'bird',height:56}), h(J.Logo,{key:3,variant:'square',height:56}), h(J.Logo,{key:4,variant:'circle',height:56}), h(J.Logo,{key:5,variant:'bird',height:20}), h(J.Logo,{key:6,variant:'square',height:24}), h(J.Logo,{key:7,variant:'circle',height:24})])
+));
+</script>

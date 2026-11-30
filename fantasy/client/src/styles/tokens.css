@@ -1,0 +1,148 @@
+/* Generated from design/tokens.json by scripts/build-tokens.mjs. Do not edit. */
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../assets/fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-sunken: #eceff4;
+  --border: #dfe3ea;
+  --border-control: #7d8899;
+  --ink: #0b1220;
+  --ink-muted: #556071;
+  --ink-subtle: #7d8899;
+  --volt: #d4ff3a;
+  --volt-strong: #6f8f00;
+  --volt-soft: #f3ffcc;
+  --ink-on-volt: #0b1220;
+  --primary: #0b1220;
+  --primary-hover: #26324a;
+  --on-primary: #ffffff;
+  --focus: #2f6bff;
+  --link: #2459e0;
+  --data-1: #2f6bff;
+  --data-2: #e8571c;
+  --data-3: #0b8f6f;
+  --data-4: #7d8899;
+  --sport-hockey: var(--data-1);
+  --sport-badminton: var(--data-3);
+  --positive: #0b7a53;
+  --positive-soft: #e3f5ec;
+  --negative: #c62f25;
+  --negative-soft: #fbe6e4;
+  --warning: #965800;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(11,18,32,0.06);
+  --shadow-md: 0 6px 20px rgba(11,18,32,0.10);
+  --font-display: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  --font-text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --surface: #121b2d;
+  --surface-sunken: #070c17;
+  --border: #243049;
+  --border-control: #5a6884;
+  --ink: #eef2f7;
+  --ink-muted: #9aa5b8;
+  --ink-subtle: #6b7890;
+  --volt: #d4ff3a;
+  --volt-strong: #d4ff3a;
+  --volt-soft: #252f0c;
+  --ink-on-volt: #0b1220;
+  --primary: #d4ff3a;
+  --primary-hover: #e4ff7a;
+  --on-primary: #0b1220;
+  --focus: #6f97ff;
+  --link: #7fa2ff;
+  --data-1: #6f97ff;
+  --data-2: #ff8a52;
+  --data-3: #33d1a6;
+  --data-4: #6b7890;
+  --sport-hockey: var(--data-1);
+  --sport-badminton: var(--data-3);
+  --positive: #3ccf8e;
+  --positive-soft: #12301f;
+  --negative: #ff6b5e;
+  --negative-soft: #3a1716;
+  --warning: #f5b14a;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.5);
+}

@@ -1,27 +1,34 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import Nav from '../components/nav'
+import { AnimatedNumber, Button, PageShell, Card, Chip, Scout, SegmentedControl, StatTile, DataTable, Loading, EmptyState, ErrorState } from '../components/ui'
 import PerformanceTrend from '../components/PerformanceTrend'
 import PlayerRadarChart from '../components/PlayerRadarChart'
-import { getTeamColors, isLightColor, getTeamLogoUrl } from '../utils/teamColors'
+import { useTheme } from '../theme/ThemeProvider'
+import { getTeamColors, chartTeamColor, getTeamLogoUrl } from '../utils/teamColors'
+import { seasonDelta } from '../utils/seasonDelta'
+import { careerTotals } from '../utils/career'
 
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
 export default function PlayerDetail() {
   const { id } = useParams()
+  const { resolved } = useTheme()
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [reload, setReload] = useState(0)
   const [radarContext, setRadarContext] = useState(null)
   const [radarLoading, setRadarLoading] = useState(false)
   const [radarError, setRadarError] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [seasonView, setSeasonView] = useState('current')
 
   useEffect(() => {
     const fetchPlayer = async () => {
       try {
         setLoading(true)
         setError(null)
+        setSeasonView('current')
         const res = await fetch(`${API_BASE}/players/${id}/detail`)
         if (!res.ok) {
           if (res.status === 404) {
@@ -39,7 +46,7 @@ export default function PlayerDetail() {
       }
     }
     fetchPlayer()
-  }, [id])
+  }, [id, reload])
 
   useEffect(() => {
     const seasonType = detail?.season_type
@@ -79,134 +86,207 @@ export default function PlayerDetail() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center max-w-5xl mx-auto p-4">
-        <Nav />
-        <p className="mt-8 text-gray-500">Loading...</p>
-      </div>
+      <PageShell>
+        <Loading />
+      </PageShell>
     )
   }
 
-  if (error || !detail?.player) {
+  if (error === 'Player not found' || (!error && !detail?.player)) {
     return (
-      <div className="flex flex-col items-center max-w-5xl mx-auto p-4">
-        <Nav />
-        <div className="mt-8 text-center">
-          <p className="text-red-600 mb-4">{error ?? 'Player not found'}</p>
-          <Link to="/players" className="text-indigo-600 hover:text-indigo-800 underline">
-            &larr; Back to Players
-          </Link>
-        </div>
-      </div>
+      <PageShell>
+        <EmptyState
+          state="thinking"
+          title="No one by that name in my notebook"
+          action={<Button variant="secondary" href="/players">Browse players</Button>}
+        >
+          This player isn't in the current data.
+        </EmptyState>
+      </PageShell>
     )
   }
 
-  const { player, season_type, season, form_last_5, home_away_splits, recent_games } = detail
+  if (error) {
+    return (
+      <PageShell>
+        <ErrorState onRetry={() => setReload((n) => n + 1)} />
+      </PageShell>
+    )
+  }
+
+  const { player, season_type, season, previous_season, career, form_last_5, home_away_splits, recent_games } = detail
+  const hasPrevious = Number(previous_season?.games_played) > 0
+  const showingPrevious = hasPrevious && seasonView === 'previous'
+  const shown = showingPrevious ? previous_season : season
+  const vsLast = (field, kind) => {
+    if (showingPrevious) return {}
+    const d = seasonDelta(season, previous_season, field, kind)
+    if (!d) return {}
+    return {
+      delta: d.delta,
+      deltaFormat: d.format,
+      deltaLabel: kind === 'perGame' ? 'per game vs last season' : 'vs last season',
+    }
+  }
   const isGoalie = season_type === 'goalie'
-  const { primary, secondary } = getTeamColors(player.teamAbbr)
-  const textColor = isLightColor(primary) ? '#111827' : '#ffffff'
+  const teamColor = chartTeamColor(getTeamColors(player.teamAbbr), resolved)
+
+  const gameColumns = [
+    { key: 'game_date', label: 'Date' },
+    { key: 'opponent_abbrev', label: 'Opp' },
+    { key: 'home_road', label: 'H/A', render: (g) => (g.home_road === 'R' ? 'A' : g.home_road) },
+    ...(isGoalie
+      ? [
+          { key: 'goals_against', label: 'GA', numeric: true },
+          { key: 'saves', label: 'Saves', numeric: true },
+          { key: 'save_pct', label: 'SV%', numeric: true, render: (g) => formatDec(g.save_pct, 3) },
+          { key: 'decision', label: 'Decision' },
+        ]
+      : [
+          { key: 'goals', label: 'G', numeric: true },
+          { key: 'assists', label: 'A', numeric: true },
+          { key: 'points', label: 'PTS', numeric: true, strong: true },
+          { key: 'shots', label: 'Shots', numeric: true },
+        ]),
+    { key: 'toi', label: 'TOI', numeric: true },
+  ]
+  const numericDefaults = ['goals_against', 'saves', 'goals', 'assists', 'points', 'shots']
+  const gameRows = (recent_games ?? []).map((g) => {
+    const row = { ...g, id: g.game_id }
+    for (const key of ['game_date', 'opponent_abbrev', 'home_road', 'decision', 'toi']) row[key] = g[key] ?? '-'
+    for (const key of numericDefaults) row[key] = g[key] ?? 0
+    return row
+  })
+
+  const careerSeasons = [...(career ?? [])].sort((a, b) => a.season_id - b.season_id)
+  const careerRows = [
+    ...careerSeasons.map((r) => ({ ...r, id: r.season_id, label: seasonLabel(r.season_id), team: (r.team_abbrev ?? '-').split(',').join(' / ') })),
+    ...(careerSeasons.length > 1 ? [{ ...careerTotals(careerSeasons, isGoalie), id: 'total', label: 'Total', team: '', total: true }] : []),
+  ]
+  const strongIfTotal = (render) => (r) => (r.total ? <span className="font-semibold text-ink">{render(r)}</span> : render(r))
+  const careerColumns = [
+    { key: 'label', label: 'Season', render: strongIfTotal((r) => r.label) },
+    { key: 'team', label: 'Team' },
+    { key: 'games_played', label: 'GP', numeric: true, render: strongIfTotal((r) => n0(r.games_played)) },
+    ...(isGoalie
+      ? [
+          { key: 'record', label: 'W-L-OT', numeric: true, render: strongIfTotal((r) => goalieRecord(r)) },
+          { key: 'save_pct', label: 'SV%', numeric: true, render: strongIfTotal((r) => formatDec(r.save_pct, 3)) },
+          { key: 'goals_against_average', label: 'GAA', numeric: true, render: strongIfTotal((r) => formatDec(r.goals_against_average, 2)) },
+          { key: 'shutouts', label: 'SO', numeric: true, render: strongIfTotal((r) => n0(r.shutouts)) },
+        ]
+      : [
+          { key: 'goals', label: 'G', numeric: true, render: strongIfTotal((r) => n0(r.goals)) },
+          { key: 'assists', label: 'A', numeric: true, render: strongIfTotal((r) => n0(r.assists)) },
+          { key: 'points', label: 'PTS', numeric: true, strong: true, render: (r) => n0(r.points) },
+          { key: 'plus_minus', label: '+/-', numeric: true, render: strongIfTotal((r) => signed(r.plus_minus)) },
+          { key: 'points_per_game', label: 'P/GP', numeric: true, render: strongIfTotal((r) => formatDec(r.points_per_game, 2)) },
+        ]),
+  ]
+  const firstSeason = careerSeasons[0]?.season_id
 
   return (
-    <div className="flex flex-col items-center max-w-5xl mx-auto p-4">
-      <Nav />
-
-      <Link to="/players" className="self-start mt-4 text-indigo-600 hover:text-indigo-800 transition-colors">
+    <PageShell>
+      <Link to="/players" className="text-label text-link hover:underline">
         &larr; Back to Players
       </Link>
 
-      <div className="w-full mt-6 rounded-xl p-6 shadow-sm relative" style={{ backgroundColor: primary, color: textColor }}>
+      <section className="relative mt-4 overflow-hidden rounded-lg border border-border bg-surface p-6 shadow-sm">
         <button
+          type="button"
           onClick={() => {
             navigator.clipboard.writeText(window.location.href).then(() => {
               setCopied(true)
               setTimeout(() => setCopied(false), 2000)
             })
           }}
-          className="absolute top-4 right-4 p-2 rounded-lg transition-colors cursor-pointer"
-          style={{ backgroundColor: `${textColor}15` }}
+          className="absolute right-4 top-4 cursor-pointer rounded-md p-2 text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
           title="Copy link to share"
+          aria-label="Copy link to share"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={textColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
             <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
           </svg>
         </button>
         {copied && (
-          <div
-            className="absolute top-14 right-4 px-3 py-1.5 rounded-lg text-sm font-medium shadow-lg animate-fade-in"
-            style={{ backgroundColor: secondary, color: isLightColor(secondary) ? '#111827' : '#ffffff' }}
-          >
-            Link copied!
+          <div role="status" className="absolute right-4 top-14 animate-fade-in rounded-md border border-border bg-surface px-3 py-1.5 text-label text-ink shadow-md">
+            Link copied
           </div>
         )}
-        <div className="flex flex-col sm:flex-row items-center gap-6">
+        <div className="flex flex-col items-center gap-6 sm:flex-row">
           {player.headshot && (
-            <div
-              className="rounded-lg overflow-hidden bg-white border-2"
-              style={{ borderColor: secondary }}
-            >
+            <div className="overflow-hidden rounded-lg border-2 border-border bg-surface-sunken">
               <img
                 src={player.headshot}
                 alt={`${player.firstName} ${player.lastName}`}
-                className="w-36 h-36 object-cover block"
+                className="block h-36 w-36 object-cover"
               />
             </div>
           )}
           <div className="text-center sm:text-left">
-            <h1 className="text-3xl font-bold" style={{ color: textColor }}>
+            <h1 className="text-display-lg text-ink">
               {player.firstName} {player.lastName}
             </h1>
-            <div className="mt-2 flex flex-wrap justify-center sm:justify-start gap-2">
-              <span
-                className="px-3 py-1 rounded-full text-sm font-medium"
-                style={{ backgroundColor: `${textColor}20`, color: textColor }}
-              >
-                {player.position}
-              </span>
-              <span
-                className="px-3 py-1 rounded-full text-sm font-medium inline-flex items-center gap-1.5"
-                style={{ backgroundColor: secondary, color: isLightColor(secondary) ? '#111827' : '#ffffff' }}
-              >
-                {player.teamAbbr && <img src={getTeamLogoUrl(player.teamAbbr)} alt="" className="h-4 w-4" />}
+            <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+              <Chip>{player.position}</Chip>
+              <Chip>
+                {player.teamAbbr && <img src={getTeamLogoUrl(player.teamAbbr, resolved)} alt="" className="h-3.5 w-3.5" />}
                 {player.teamAbbr}
-              </span>
+              </Chip>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="w-full mt-6">
-        <h2 className="text-xl font-semibold mb-4 text-gray-800">Season Snapshot</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatCard label="Games Played" value={season?.games_played} color={primary} />
-          {isGoalie ? (
-            <>
-              <StatCard label="Save %" value={formatDec(season?.save_pct, 3)} color={primary} />
-              <StatCard label="GAA" value={formatDec(season?.goals_against_average, 2)} color={primary} />
-              <StatCard label="Record" value={goalieRecord(season)} color={primary} />
-            </>
-          ) : (
-            <>
-              <StatCard label="Points" value={season?.points} color={primary} />
-              <StatCard label="Goals" value={season?.goals} color={primary} />
-              <StatCard label="Assists" value={season?.assists} color={primary} />
-            </>
-          )}
+      <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-heading-2 text-ink">Season Snapshot</h2>
+          {showingPrevious && previous_season.team_abbrev ? (
+            <p className="mt-1 text-caption text-ink-muted">With {previous_season.team_abbrev.split(',').join(' / ')}</p>
+          ) : null}
         </div>
+        {hasPrevious ? (
+          <SegmentedControl
+            label="Season"
+            accent={false}
+            value={seasonView}
+            onChange={setSeasonView}
+            options={[
+              { value: 'previous', label: seasonLabel(previous_season.season_id) },
+              { value: 'current', label: seasonLabel(season?.season_id) },
+            ]}
+          />
+        ) : null}
+      </div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <StatTile label="Games Played" value={shown?.games_played ?? 0} />
+        {isGoalie ? (
+          <>
+            <StatTile label="Save %" value={formatDec(shown?.save_pct, 3)} highlight {...vsLast('save_pct', 'diff')} />
+            <StatTile label="GAA" value={formatDec(shown?.goals_against_average, 2)} lowerIsBetter {...vsLast('goals_against_average', 'diff')} />
+            <StatTile label="Record" value={goalieRecord(shown)} />
+          </>
+        ) : (
+          <>
+            <StatTile label="Points" value={shown?.points ?? 0} highlight {...vsLast('points', 'perGame')} />
+            <StatTile label="Goals" value={shown?.goals ?? 0} {...vsLast('goals', 'perGame')} />
+            <StatTile label="Assists" value={shown?.assists ?? 0} {...vsLast('assists', 'perGame')} />
+          </>
+        )}
       </div>
 
-      <div className="w-full mt-6">
-        <Panel title="Advanced Season Stats">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-            {(isGoalie ? getAdvancedGoalieMetrics(season) : getAdvancedSkaterMetrics(season)).map((metric) => (
-              <Metric key={metric.label} label={metric.label} value={metric.value} />
-            ))}
-          </div>
-        </Panel>
-      </div>
+      <Card title="Advanced Season Stats" className="mt-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {(isGoalie ? getAdvancedGoalieMetrics(shown) : getAdvancedSkaterMetrics(shown)).map((metric) => (
+            <Metric key={metric.label} label={metric.label} value={metric.value} />
+          ))}
+        </div>
+      </Card>
 
-      <div className="w-full mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Panel title="Last 5 Form">
-          <div className="grid grid-cols-2 gap-3 text-sm">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title="Last 5 Form">
+          <div className="grid grid-cols-2 gap-3">
             <Metric label="Games" value={form_last_5?.games} />
             {isGoalie ? (
               <>
@@ -223,10 +303,10 @@ export default function PlayerDetail() {
               </>
             )}
           </div>
-        </Panel>
+        </Card>
 
-        <Panel title="Home / Away Splits">
-          <div className="grid grid-cols-2 gap-3 text-sm">
+        <Card title="Home / Away Splits">
+          <div className="grid grid-cols-2 gap-3">
             <Metric label="Home GP" value={home_away_splits?.home?.games} />
             <Metric label="Away GP" value={home_away_splits?.away?.games} />
             {isGoalie ? (
@@ -245,130 +325,94 @@ export default function PlayerDetail() {
               </>
             )}
           </div>
-        </Panel>
+        </Card>
       </div>
 
-      <div className="w-full mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Panel title="Bio">
-          <div className="grid grid-cols-2 gap-3 text-sm">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title="Bio">
+          <div className="grid grid-cols-2 gap-3">
             <Metric label="Birth Date" value={player.birthDate ?? '-'} />
             <Metric label="Birth Place" value={birthPlace(player)} />
             <Metric label="Height (cm)" value={player.heightCm ?? '-'} />
             <Metric label="Weight (kg)" value={player.weightKg ?? '-'} />
             <Metric label="Shoots/Catches" value={player.shootsCatches ?? '-'} />
           </div>
-        </Panel>
+        </Card>
 
-        <Panel title="Draft">
-          <div className="grid grid-cols-2 gap-3 text-sm">
+        <Card title="Draft">
+          <div className="grid grid-cols-2 gap-3">
             <Metric label="Draft Year" value={player.draftYear ?? '-'} />
             <Metric label="Draft Round" value={player.draftRound ?? '-'} />
             <Metric label="Overall Pick" value={player.draftOverallPick ?? '-'} />
           </div>
-        </Panel>
+        </Card>
       </div>
 
-      <div className="w-full mt-6">
-        <PerformanceTrend games={recent_games ?? []} isGoalie={isGoalie} teamColor={primary} />
+      <div className="mt-6">
+        <PerformanceTrend games={recent_games ?? []} isGoalie={isGoalie} teamColor={teamColor} />
       </div>
 
-      <div className="w-full mt-6">
+      <div className="mt-6">
         <PlayerRadarChart
           season={season}
           seasonType={season_type}
           leaguePlayers={radarContext?.players ?? []}
           seasonId={radarContext?.season_id}
-          teamColor={primary}
+          teamColor={teamColor}
           loading={radarLoading}
           error={radarError}
         />
       </div>
 
       {/* TODO(#8): Add season game heatmap/timeline below trend/radar when backend supports configurable game-log window. */}
-      <div className="w-full mt-6 bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <h3 className="text-lg font-semibold text-gray-800 p-4 border-b">Recent Games</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-gray-600">
-              <tr>
-                <th className="text-left p-3">Date</th>
-                <th className="text-left p-3">Opp</th>
-                <th className="text-left p-3">H/A</th>
-                {isGoalie ? (
-                  <>
-                    <th className="text-left p-3">GA</th>
-                    <th className="text-left p-3">Saves</th>
-                    <th className="text-left p-3">SV%</th>
-                    <th className="text-left p-3">Decision</th>
-                  </>
-                ) : (
-                  <>
-                    <th className="text-left p-3">G</th>
-                    <th className="text-left p-3">A</th>
-                    <th className="text-left p-3">PTS</th>
-                    <th className="text-left p-3">Shots</th>
-                  </>
-                )}
-                <th className="text-left p-3">TOI</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(recent_games ?? []).map((g) => (
-                <tr key={g.game_id} className="border-t border-gray-100">
-                  <td className="p-3">{g.game_date ?? '-'}</td>
-                  <td className="p-3">{g.opponent_abbrev ?? '-'}</td>
-                  <td className="p-3">{g.home_road ?? '-'}</td>
-                  {isGoalie ? (
-                    <>
-                      <td className="p-3">{g.goals_against ?? 0}</td>
-                      <td className="p-3">{g.saves ?? 0}</td>
-                      <td className="p-3">{formatDec(g.save_pct, 3)}</td>
-                      <td className="p-3">{g.decision ?? '-'}</td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="p-3">{g.goals ?? 0}</td>
-                      <td className="p-3">{g.assists ?? 0}</td>
-                      <td className="p-3">{g.points ?? 0}</td>
-                      <td className="p-3">{g.shots ?? 0}</td>
-                    </>
-                  )}
-                  <td className="p-3">{g.toi ?? '-'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  )
-}
+      <Card title="Recent Games" className="mt-6">
+        {gameRows.length ? (
+          <DataTable columns={gameColumns} rows={gameRows} />
+        ) : (
+          <EmptyState state="hockey-stick" title="No games yet this season">I'll be watching from the first faceoff.</EmptyState>
+        )}
+      </Card>
 
-function Panel({ title, children }) {
-  return (
-    <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-      <h3 className="text-lg font-semibold text-gray-800 mb-3">{title}</h3>
-      {children}
-    </div>
-  )
-}
-
-function StatCard({ label, value, color }) {
-  return (
-    <div className="bg-gray-50 rounded-lg p-4 text-center border border-gray-200">
-      <p className="text-2xl font-bold" style={{ color: color ?? '#4f46e5' }}>{value ?? 0}</p>
-      <p className="text-sm text-gray-600 mt-1">{label}</p>
-    </div>
+      {careerRows.length ? (
+        <Card
+          title="Career"
+          className="mt-6"
+          action={<p className="text-caption text-ink-muted">Regular season</p>}
+        >
+          {/* One Scout per screen: the no-games empty state above already uses it. */}
+          {gameRows.length ? (
+            <div className="mb-4 flex items-center gap-3 rounded-md bg-surface-sunken px-4 py-3">
+              <Scout state="waiting" height={48} title="" className="shrink-0" />
+              <p className="text-body text-ink-muted">
+                My notebook starts in {seasonLabel(firstSeason)}. Earlier seasons aren't in yet.
+              </p>
+            </div>
+          ) : (
+            <p className="mb-4 text-body text-ink-muted">Seasons on file start in {seasonLabel(firstSeason)}.</p>
+          )}
+          <DataTable columns={careerColumns} rows={careerRows} />
+        </Card>
+      ) : null}
+    </PageShell>
   )
 }
 
 function Metric({ label, value }) {
   return (
     <div>
-      <p className="text-gray-500">{label}</p>
-      <p className="text-gray-800 font-medium">{value ?? '-'}</p>
+      <p className="text-caption text-ink-muted">{label}</p>
+      <p className="text-body-strong tabular-nums text-ink">{value == null ? '-' : <AnimatedNumber value={value} />}</p>
     </div>
   )
+}
+
+const n0 = (v) => (v == null || v === '' ? 0 : v)
+const signed = (v) => (Number(v) > 0 ? `+${v}` : `${n0(v)}`)
+
+// 20252026 -> 2025-26
+function seasonLabel(seasonId) {
+  const text = String(seasonId ?? '')
+  return text.length === 8 ? `${text.slice(0, 4)}-${text.slice(6)}` : text
 }
 
 function formatDec(value, digits = 2) {

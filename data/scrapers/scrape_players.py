@@ -132,8 +132,10 @@ def scrapeAllPlayerIds(team_dict):
 
     return player_ids
 
-def scrape_players():
-    ids = scrapeAllPlayerIds(team_dict=scrapeTeamIds())
+def scrape_players(extra_ids=()):
+    """Players on current rosters plus extra_ids: anyone with stats this season, even if since sent down or released."""
+    roster_ids = scrapeAllPlayerIds(team_dict=scrapeTeamIds())
+    ids = list(dict.fromkeys([*roster_ids, *extra_ids]))
 
     print(f"Total Player IDs scraped: {len(ids)}")
 

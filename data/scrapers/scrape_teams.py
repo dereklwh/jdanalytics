@@ -12,7 +12,7 @@ RAW_DIR.mkdir(exist_ok=True)
 
 # Scrape NHL teams data and save to a JSON file
 def scrape_teams(season_id=DEFAULT_SEASON_ID):
-    url = f"https://api.nhle.com/stats/rest/en/team/summary?cayenneExp=seasonId={season_id}"
+    url = f"https://api.nhle.com/stats/rest/en/team/summary?cayenneExp=seasonId={season_id}%20and%20gameTypeId=2"
     
     response = requests.get(url)
     data = response.json()

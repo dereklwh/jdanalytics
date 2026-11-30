@@ -1,3 +1,4 @@
+import unicodedata
 import asyncio
 import time
 from typing import List, Dict, Any
@@ -45,6 +46,36 @@ SELECT = '''
 "Player ID", first_name, "Last Name", Headshot, "Games Played", Goals, Assists, Points, Position, "Team Abbreviation"
 '''
 
+def current_team(abbrevs):
+    """NHL lists a traded player's teams oldest-first ("MIN,VAN"); keep the latest."""
+    if not abbrevs:
+        return abbrevs
+    return str(abbrevs).split(",")[-1].strip() or None
+
+def _fold(text) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", str(text or "")) if not unicodedata.combining(c)).lower()
+
+
+def name_matches(query, first_name, last_name) -> bool:
+    """Every word of the query appears in the player's full name, ignoring case and accents."""
+    full = _fold(f"{first_name or ''} {last_name or ''}")
+    return all(word in full for word in _fold(query).split())
+
+
+# Small bases make huge, meaningless swings (1 point -> 10 points is +900%).
+MIN_PACE_GP = 10
+MIN_PREV_GP = 20
+MIN_PREV_TOTAL = 10
+
+
+def points_pace_change(gp, points, prev_gp, prev_points):
+    """% change in points per game vs last season; None when either sample is too small to compare."""
+    gp, points, prev_gp, prev_points = (float(v or 0) for v in (gp, points, prev_gp, prev_points))
+    if gp < MIN_PACE_GP or prev_gp < MIN_PREV_GP or prev_points < MIN_PREV_TOTAL:
+        return None
+    before = prev_points / prev_gp
+    return round((points / gp - before) / before * 100, 1)
+
 def normalize(r: dict) -> dict:
     return {
         "id": r["Player ID"],
@@ -57,7 +88,7 @@ def normalize(r: dict) -> dict:
         "assists": r.get("Assists"),
         "points": r.get("Points"),
         "position": r.get("Position"),
-        "teamAbbr": r.get("Team Abbreviation"),
+        "teamAbbr": current_team(r.get("Team Abbreviation")),
     }
 
 def set_cache( data: List[Dict] ):

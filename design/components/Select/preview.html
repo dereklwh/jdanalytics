@@ -1,0 +1,6 @@
+<!-- @dsCard group="Inputs" height=110 -->
+<div id="root" style="padding:16px;font-family:var(--font-text);color:var(--ink)"></div>
+<script>
+var h = React.createElement, J = window.JDA;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,180px))',gap:12}},h(J.Select,{label:'Season',options:['2026–27','2025–26','2024–25']}),h(J.Select,{label:'Position',options:['All','C','LW','RW','D','G']}),h(J.Select,{label:'Sort by',options:['Points','Goals','Assists','Games played']})));
+</script>

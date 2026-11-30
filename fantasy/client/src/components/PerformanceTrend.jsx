@@ -1,23 +1,36 @@
 import { useMemo, useState } from 'react'
+import { useTweened } from '../hooks/useTweened'
+import { Card, SegmentedControl } from './ui'
 
 const CHART_WIDTH = 760
 const CHART_HEIGHT = 260
 const PADDING = { top: 18, right: 18, bottom: 36, left: 44 }
 
 const SKATER_METRICS = [
-  { key: 'goals', label: 'G', value: (game) => toNumber(game.goals), format: (value) => `${Math.round(value)}` },
-  { key: 'assists', label: 'A', value: (game) => toNumber(game.assists), format: (value) => `${Math.round(value)}` },
-  { key: 'points', label: 'PTS', value: (game) => toNumber(game.points), format: (value) => `${Math.round(value)}` },
-  { key: 'shots', label: 'Shots', value: (game) => toNumber(game.shots), format: (value) => `${Math.round(value)}` },
+  { key: 'goals', integer: true, label: 'G', value: (game) => toNumber(game.goals), format: (value) => `${Math.round(value)}` },
+  { key: 'assists', integer: true, label: 'A', value: (game) => toNumber(game.assists), format: (value) => `${Math.round(value)}` },
+  { key: 'points', integer: true, label: 'PTS', value: (game) => toNumber(game.points), format: (value) => `${Math.round(value)}` },
+  { key: 'shots', integer: true, label: 'Shots', value: (game) => toNumber(game.shots), format: (value) => `${Math.round(value)}` },
 ]
 
 const GOALIE_METRICS = [
-  { key: 'saves', label: 'Saves', value: (game) => toNumber(game.saves), format: (value) => `${Math.round(value)}` },
-  { key: 'goals_against', label: 'GA', value: (game) => toNumber(game.goals_against), format: (value) => `${Math.round(value)}` },
+  { key: 'saves', integer: true, label: 'Saves', value: (game) => toNumber(game.saves), format: (value) => `${Math.round(value)}` },
+  { key: 'goals_against', integer: true, label: 'GA', value: (game) => toNumber(game.goals_against), format: (value) => `${Math.round(value)}` },
   { key: 'save_pct', label: 'SV%', value: (game) => toPercent(game.save_pct), format: (value) => `${value.toFixed(1)}%` },
 ]
 
-export default function PerformanceTrend({ games = [], isGoalie = false, teamColor = '#4f46e5' }) {
+// Whole-number ticks for count stats, so a max of 1 doesn't label the axis 0, 0, 1, 1, 1.
+function axis(maxValue, integer) {
+  if (!integer) {
+    const top = Math.max(maxValue, 1)
+    return { top, ticks: [0, 0.25, 0.5, 0.75, 1].map((r) => r * top) }
+  }
+  const step = Math.max(1, Math.ceil(Math.max(maxValue, 1) / 4))
+  const count = Math.max(1, Math.ceil(Math.max(maxValue, 1) / step))
+  return { top: step * count, ticks: Array.from({ length: count + 1 }, (_, i) => i * step) }
+}
+
+export default function PerformanceTrend({ games = [], isGoalie = false, teamColor = 'var(--data-1)' }) {
   const metrics = isGoalie ? GOALIE_METRICS : SKATER_METRICS
   const [metricKey, setMetricKey] = useState(metrics[0].key)
   const [hoveredPoint, setHoveredPoint] = useState(null)
@@ -35,28 +48,26 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
     }))
   }, [activeMetric, games])
 
-  if (!data.length) {
-    return (
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h3 className="text-lg font-semibold text-gray-800">Performance Trend</h3>
-        <p className="text-sm text-gray-500 mt-2">No recent game data available.</p>
-      </div>
-    )
-  }
-
   const innerWidth = CHART_WIDTH - PADDING.left - PADDING.right
   const innerHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom
-  const maxValue = Math.max(...data.map((point) => point.value), 1)
-  const minValue = 0
-  const valueRange = Math.max(maxValue - minValue, 1)
+  const baseline = PADDING.top + innerHeight
+  const { top, ticks } = axis(Math.max(0, ...data.map((point) => point.value)), activeMetric.integer)
+  const toY = (value) => baseline - (value / top) * innerHeight
+  const tweenedYs = useTweened(data.map((point) => toY(point.value)))
+
+  if (!data.length) {
+    return (
+      <Card title="Performance Trend">
+        <p className="text-body text-ink-muted">No recent game data available.</p>
+      </Card>
+    )
+  }
 
   const points = data.map((point, index) => {
     const x = data.length > 1
       ? PADDING.left + (index / (data.length - 1)) * innerWidth
       : PADDING.left + innerWidth / 2
-    const yRatio = (point.value - minValue) / valueRange
-    const y = PADDING.top + innerHeight - (yRatio * innerHeight)
-    return { ...point, x, y }
+    return { ...point, x, y: tweenedYs[index], targetY: toY(point.value) }
   })
 
   const linePath = points
@@ -64,34 +75,24 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
     .join(' ')
 
   const lastPoint = points[points.length - 1]
-  const areaPath = `${linePath} L ${lastPoint.x.toFixed(2)} ${(PADDING.top + innerHeight).toFixed(2)} L ${points[0].x.toFixed(2)} ${(PADDING.top + innerHeight).toFixed(2)} Z`
+  const areaPath = `${linePath} L ${lastPoint.x.toFixed(2)} ${baseline.toFixed(2)} L ${points[0].x.toFixed(2)} ${baseline.toFixed(2)} Z`
 
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-    const value = minValue + (ratio * valueRange)
-    const y = PADDING.top + innerHeight - (ratio * innerHeight)
-    return { ratio, value, y }
-  })
+  const yTicks = ticks.map((value) => ({ value, y: toY(value), base: value === 0 }))
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-lg font-semibold text-gray-800">Performance Trend</h3>
-        <div className="flex flex-wrap gap-2">
-          {metrics.map((metric) => (
-            <button
-              key={metric.key}
-              type="button"
-              onClick={() => setMetricKey(metric.key)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${metric.key === activeMetric.key ? 'text-white border-transparent' : 'text-gray-600 border-gray-300 hover:bg-gray-50'}`}
-              style={metric.key === activeMetric.key ? { backgroundColor: teamColor } : undefined}
-            >
-              {metric.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="relative mt-4">
+    <Card
+      title="Performance Trend"
+      action={
+        <SegmentedControl
+          label="Metric"
+          accent={false}
+          options={metrics.map((metric) => ({ value: metric.key, label: metric.label }))}
+          value={activeMetric.key}
+          onChange={setMetricKey}
+        />
+      }
+    >
+      <div className="relative">
         <svg
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           className="w-full h-auto"
@@ -99,21 +100,22 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
           aria-label={`Recent game ${activeMetric.label} trend`}
         >
           {yTicks.map((tick) => (
-            <g key={tick.ratio}>
+            <g key={`${activeMetric.key}-${tick.value}`} className="trend-tick">
               <line
                 x1={PADDING.left}
                 y1={tick.y}
                 x2={PADDING.left + innerWidth}
                 y2={tick.y}
-                stroke="#e5e7eb"
-                strokeDasharray={tick.ratio === 0 ? '0' : '4 4'}
+                stroke="var(--border)"
+                strokeDasharray={tick.base ? '0' : '4 4'}
               />
               <text
                 x={PADDING.left - 10}
                 y={tick.y + 4}
                 textAnchor="end"
                 fontSize="11"
-                fill="#6b7280"
+                fill="var(--ink-subtle)"
+                className="font-text tabular-nums"
               >
                 {activeMetric.format(tick.value)}
               </text>
@@ -125,7 +127,7 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
             y1={PADDING.top + innerHeight}
             x2={PADDING.left + innerWidth}
             y2={PADDING.top + innerHeight}
-            stroke="#9ca3af"
+            stroke="var(--border-control)"
           />
 
           <path d={areaPath} fill={teamColor} opacity="0.15" />
@@ -138,6 +140,8 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
                 cy={point.y}
                 r={hoveredPoint?.id === point.id ? '6' : '4.5'}
                 fill={teamColor}
+                stroke="var(--surface)"
+                strokeWidth="1.5"
                 onMouseEnter={() => setHoveredPoint(point)}
                 onMouseLeave={() => setHoveredPoint(null)}
                 onFocus={() => setHoveredPoint(point)}
@@ -149,7 +153,8 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
                 y={PADDING.top + innerHeight + 16}
                 textAnchor="middle"
                 fontSize="11"
-                fill="#6b7280"
+                fill="var(--ink-subtle)"
+                className="font-text tabular-nums"
               >
                 {index % 2 === 0 || points.length <= 6 ? point.dateLabel : ''}
               </text>
@@ -162,23 +167,23 @@ export default function PerformanceTrend({ games = [], isGoalie = false, teamCol
 
         {hoveredPoint ? (
           <div
-            className="absolute z-10 pointer-events-none rounded-md border border-gray-200 bg-white px-3 py-2 shadow-sm text-xs"
+            className="absolute z-10 pointer-events-none rounded-md border border-border bg-surface px-3 py-2 shadow-md text-caption"
             style={{
               left: `${Math.max(8, Math.min(88, (hoveredPoint.x / CHART_WIDTH) * 100))}%`,
-              top: `${Math.max(4, ((hoveredPoint.y / CHART_HEIGHT) * 100) - 14)}%`,
+              top: `${Math.max(4, ((hoveredPoint.targetY / CHART_HEIGHT) * 100) - 14)}%`,
               transform: 'translate(-50%, -100%)',
             }}
           >
-            <p className="font-semibold text-gray-900">
+            <p className="text-body-strong text-ink">
               {hoveredPoint.venue} {hoveredPoint.opponent}
             </p>
-            <p className="text-gray-600">
+            <p className="tabular-nums text-ink-muted">
               {hoveredPoint.gameDate ?? '-'} • {activeMetric.label}: {activeMetric.format(hoveredPoint.value)}
             </p>
           </div>
         ) : null}
       </div>
-    </div>
+    </Card>
   )
 }
 
