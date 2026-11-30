@@ -11,6 +11,7 @@ from .cache import (
     timed_get,
     timed_set,
     get_refresh_state,
+    current_team,
 )
 from .supa import supa, fetch_all
 from .og_image import generate_player_card
@@ -126,7 +127,7 @@ def _build_career_players() -> List[Dict[str, Any]]:
         if season_id >= player["_latestSeason"]:
             player["_latestSeason"] = season_id
             if row.get("team_abbrev"):
-                player["teamAbbr"] = row.get("team_abbrev")
+                player["teamAbbr"] = current_team(row.get("team_abbrev"))
 
     for row in skater_rows:
         apply_row(row)
@@ -200,7 +201,7 @@ def _build_season_players() -> List[Dict[str, Any]]:
             "lastName": db_row.get("last_name") or cache_row.get("lastName") or "",
             "headshot": db_row.get("headshot") or cache_row.get("headshot"),
             "position": position,
-            "teamAbbr": row.get("team_abbrev") or cache_row.get("teamAbbr"),
+            "teamAbbr": current_team(row.get("team_abbrev")) or cache_row.get("teamAbbr"),
             "gamesPlayed": int(_num(row.get("games_played"))),
             "goals": int(_num(row.get("goals"))),
             "assists": int(_num(row.get("assists"))),
@@ -513,7 +514,7 @@ def player_detail(player_id: int) -> Dict[str, Any]:
         "firstName": (player_row or {}).get("first_name") or (cache_row or {}).get("firstName"),
         "lastName": (player_row or {}).get("last_name") or (cache_row or {}).get("lastName"),
         "position": position,
-        "teamAbbr": (season or {}).get("team_abbrev") or (cache_row or {}).get("teamAbbr"),
+        "teamAbbr": current_team((season or {}).get("team_abbrev")) or (cache_row or {}).get("teamAbbr"),
         "headshot": (player_row or {}).get("headshot") or (cache_row or {}).get("headshot"),
         "birthDate": (player_row or {}).get("birth_date"),
         "birthCity": (player_row or {}).get("birth_city"),
@@ -580,7 +581,7 @@ def teams(response: Response) -> Dict[str, Any]:
                 lambda table=table: client.table(table).select("team_abbrev").eq("season_id", season_id)
             )
             for row in rows:
-                abbr = row.get("team_abbrev")
+                abbr = current_team(row.get("team_abbrev"))
                 if abbr:
                     team_set.add(abbr)
     result = {"teams": sorted(team_set)}

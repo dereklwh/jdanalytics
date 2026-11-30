@@ -15,9 +15,8 @@ except ImportError:
 RAW_DIR = Path(__file__).parent.parent / "raw"
 RAW_DIR.mkdir(exist_ok=True)
 
-# Number of concurrent requests against the NHL API. Kept modest to stay polite
-# and avoid 429s while still cutting wall time by ~10x vs. the old serial loop.
-MAX_WORKERS = 12
+# The NHL API starts returning 429s above ~6 concurrent requests on a full roster.
+MAX_WORKERS = 6
 
 # Thread-local sessions so each worker reuses a pooled keep-alive connection
 # instead of opening a fresh TCP/TLS handshake on every request.
@@ -29,8 +28,8 @@ def _session() -> requests.Session:
     if session is None:
         session = requests.Session()
         retry = Retry(
-            total=3,
-            backoff_factor=0.5,
+            total=6,
+            backoff_factor=1,
             status_forcelist=(429, 500, 502, 503, 504),
             allowed_methods=("GET",),
         )

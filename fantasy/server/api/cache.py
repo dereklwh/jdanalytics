@@ -45,6 +45,12 @@ SELECT = '''
 "Player ID", first_name, "Last Name", Headshot, "Games Played", Goals, Assists, Points, Position, "Team Abbreviation"
 '''
 
+def current_team(abbrevs):
+    """NHL lists a traded player's teams oldest-first ("MIN,VAN"); keep the latest."""
+    if not abbrevs:
+        return abbrevs
+    return str(abbrevs).split(",")[-1].strip() or None
+
 def normalize(r: dict) -> dict:
     return {
         "id": r["Player ID"],
@@ -57,7 +63,7 @@ def normalize(r: dict) -> dict:
         "assists": r.get("Assists"),
         "points": r.get("Points"),
         "position": r.get("Position"),
-        "teamAbbr": r.get("Team Abbreviation"),
+        "teamAbbr": current_team(r.get("Team Abbreviation")),
     }
 
 def set_cache( data: List[Dict] ):
