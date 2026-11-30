@@ -12,7 +12,7 @@ function PlayerCard({ name, position, team, sport, headshot, teamLogo, stats = [
   return (
     <Link
       to={href}
-      className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface text-inherit no-underline transition-[box-shadow,border-color] hover:border-border-control hover:shadow-md"
+      className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface text-inherit no-underline transition-[box-shadow,border-color] hover:border-volt-strong hover:shadow-md focus-visible:border-volt-strong"
     >
       <div className="flex flex-1 items-center gap-3 p-4">
         {headshot && !failed ? (
