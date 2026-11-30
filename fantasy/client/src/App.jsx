@@ -8,6 +8,7 @@ import { Loading } from './components/ui'
 const Players = lazy(() => import('./pages/Players'))
 const PlayerDetail = lazy(() => import('./pages/PlayerDetail'))
 const Teams = lazy(() => import('./pages/Teams'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="/players" element={<Players />} />
         <Route path="/players/:id" element={<PlayerDetail />} />
         <Route path="/teams" element={<Teams />} />
+        <Route path="*" element={<NotFound />} />
         {/* TODO(#5): Add `/compare` route after Compare page and selection flow are implemented. */}
       </Routes>
     </Suspense>

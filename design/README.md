@@ -5,13 +5,13 @@ Sports stats, read at a glance. jdanalytics is a multi-sport analytics brand (ho
 ## Principles
 
 1. **The number is the hero.** Stats are set large in Plus Jakarta Sans with tabular figures; chrome stays quiet (`border` hairlines, `surface` cards, no gradients).
-2. **One volt moment per view.** Volt (`volt`, `volt-strong`) is the birdie's leaf, and in the UI it marks the single most important thing: the active nav tab, the highlighted stat, the viewed player's table row. If two things are volt, neither is.
+2. **One volt moment per view.** Volt (`volt`, `volt-strong`) is Scout's leaf, and in the UI it marks the single most important thing: the active nav tab, the highlighted stat, the viewed player's table row. If two things are volt, neither is.
 3. **Sport is a colour, not a theme.** Hockey is `sport-hockey` (ice blue), badminton is `sport-badminton` (court teal). They appear as dots, rules and chart series, never as page backgrounds, so every sport shares one product.
 4. **Light for reading, dark for game day.** Both themes are first-class. Light is the default for browsing stats; dark suits live scores, broadcast overlays and marketing, where Volt shines brightest.
 
 ## Logo and mascot
 
-The mascot is **the birdie**: a compact, forward-leaning bird drawn from one teardrop, with a cut-out wing, a round eye and a **volt leaf** as its crest. It is named for badminton's shuttle ("birdie") and works for every sport: quick, sharp-eyed and always looking ahead to the next play. The wordmark is **jdanalytics**: one continuous lowercase word in Plus Jakarta Sans, with **jd** in ExtraBold and **analytics** in Medium so the initials still lead. There are two monograms. The **jd monogram** sets the wordmark's own j and d (Plus Jakarta Sans ExtraBold) tight together, the d's bowl kissing the j's stem, with a round volt dot over the j: the same circle as the birdie's eye. The **leafmark** is the birdie reduced to its two signature shapes, the volt leaf and the round eye, on a rounded tile: no letters, pure brand language.
+The mascot is **Scout**: a compact, forward-leaning bird drawn from one teardrop, with a cut-out wing, a round eye and a **volt leaf** as its crest. "Birdie" is its nickname, after badminton's shuttle, and Scout works for every sport: quick, sharp-eyed and always looking ahead to the next play. Who Scout is and how Scout talks: the Scout section. The wordmark is **jdanalytics**: one continuous lowercase word in Plus Jakarta Sans, with **jd** in ExtraBold and **analytics** in Medium so the initials still lead. There are two monograms. The **jd monogram** sets the wordmark's own j and d (Plus Jakarta Sans ExtraBold) tight together, the d's bowl kissing the j's stem, with a round volt dot over the j: the same circle as Scout's eye. The **leafmark** is Scout reduced to its two signature shapes, the volt leaf and the round eye, on a rounded tile: no letters, pure brand language.
 
 | File | Use |
 |---|---|
@@ -25,7 +25,7 @@ The mascot is **the birdie**: a compact, forward-leaning bird drawn from one tea
 | `assets/Logos/app-icon-light.svg` | App icon on light stores and docs |
 | `assets/Logos/bird-circle.svg` | Favicon and profile disc: volt disc, ink bird |
 
-In React use `JDA.Logo` (`variant="horizontal" | "stacked" | "bird" | "monogram" | "leafmark" | "square" | "circle"`; `tone="light" | "dark"` puts a monogram on its tile). The leaf is always volt (`volt-strong` on light grounds); the bird always faces right; minimum 20px tall for lockups, 16px for marks; clear space equals the leaf's length. The birdie can appear alone in empty states and loading screens. Don't give it extra props, expressions or poses in product UI.
+In React use `JDA.Logo` (`variant="horizontal" | "stacked" | "bird" | "monogram" | "leafmark" | "square" | "circle"`; `tone="light" | "dark"` puts a monogram on its tile). The leaf is always volt (`volt-strong` on light grounds); the bird always faces right; minimum 20px tall for lockups, 16px for marks; clear space equals the leaf's length. Scout can appear alone in empty states and loading screens. Don't give it extra props, expressions or poses in product UI.
 
 ## Colour
 
@@ -51,7 +51,12 @@ A 4px grid: `space-1` 4 → `space-8` 64. Card padding `space-4`; grid gaps `spa
 
 ## Voice
 
-Short, factual, a little competitive. Lead with the number ("132 points, +12 on last season"), name the source and filter in a caption ("Regular season · min. 10 GP · NHL API"), and save exclamation marks for nothing. Product tagline: *Every shot, counted.*
+Short, factual, a little competitive. Lead with the number ("132 points, +12 on last season"), name the source and filter in a caption ("Regular season · min. 10 GP · NHL API"), and save exclamation marks for nothing.
+
+- **Brand line:** *See the whole game.*
+- **Sport lines** follow one pattern, the sport's stats plus one adverb: *NHL stats, elegantly.* · *BWF stats, beautifully.* · brand-wide *Sports stats, elegantly.*
+- On a home page: wordmark, then the brand line, then the sport line.
+- When the product speaks through the mascot (empty states, loading, insight callouts), it speaks as Scout. See the Scout section.
 
 ## Components
 
@@ -59,4 +64,4 @@ Short, factual, a little competitive. Lead with the number ("132 points, +12 on 
 
 ## Not synced
 
-Built from `dereklwh/jdanalytics` at `main@283dcd7` (`fantasy/client`). The repo had no brand yet: its only styles were Tailwind defaults (`#213547` text, `indigo-500` actions, `yellow-400` hover), so the palette, type, logo and spacing here are **new designs**, not values copied from code. The birdie mascot, monogram and Plus Jakarta Sans pairing follow Derek's concept sketch (November 2026). Not carried over: the `btn-shine` conic-gradient hover animations, the per-team colour map (`utils/teamColors.js`, still used for team charts) and the chart components (`BubbleView`, `PerformanceTrend`, `PlayerRadarChart`, `TeamScatterPlot`). The components here are hand-written renditions of `nav.jsx`, `playerCard.jsx` and the Players and PlayerDetail page patterns, not a build of the repo. `jeffre-h/jdanalytics-badminton` was not reachable and is not included.
+Built from `dereklwh/jdanalytics` at `main@283dcd7` (`fantasy/client`). The repo had no brand yet: its only styles were Tailwind defaults (`#213547` text, `indigo-500` actions, `yellow-400` hover), so the palette, type, logo and spacing here are **new designs**, not values copied from code. The Scout mascot, monograms and Plus Jakarta Sans pairing follow Derek's concept sketch (November 2026). Not carried over: the `btn-shine` conic-gradient hover animations, the per-team colour map (`utils/teamColors.js`, still used for team charts) and the chart components (`BubbleView`, `PerformanceTrend`, `PlayerRadarChart`, `TeamScatterPlot`). The components here are hand-written renditions of `nav.jsx`, `playerCard.jsx` and the Players and PlayerDetail page patterns, not a build of the repo. `jeffre-h/jdanalytics-badminton` was not reachable and is not included.

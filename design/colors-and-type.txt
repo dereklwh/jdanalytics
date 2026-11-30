@@ -1,0 +1,18 @@
+jdanalytics — brand basics for Figma
+
+COLOURS (light / dark)
+Ink            #0B1220 / #EEF2F7   text, logo
+Volt           #D4FF3A / #D4FF3A   accent fill (the birdie's leaf); ink text on it
+Volt strong    #6F8F00 / #D4FF3A   volt lines/dots on light backgrounds
+Background     #F4F6F9 / #0B1220
+Surface        #FFFFFF / #121B2D   cards, nav, tables
+Surface sunken #ECEFF4 / #070C17
+Border         #DFE3EA / #243049
+Ink muted      #556071 / #9AA5B8
+Hockey (data-1)    #2F6BFF / #6F97FF
+Badminton (data-3) #0B8F6F / #33D1A6
+Data-2 orange      #E8571C / #FF8A52
+
+TYPE (both on Google Fonts, already available in Figma)
+Plus Jakarta Sans — headings, stat numbers (600–800); wordmark = jd ExtraBold + analytics Medium, one word
+Inter — body, labels, tables (400–600)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { PageShell, Card, Chip, StatTile, DataTable, Loading, EmptyState } from '../components/ui'
+import { Button, PageShell, Card, Chip, StatTile, DataTable, Loading, EmptyState, ErrorState } from '../components/ui'
 import PerformanceTrend from '../components/PerformanceTrend'
 import PlayerRadarChart from '../components/PlayerRadarChart'
 import { useTheme } from '../theme/ThemeProvider'
@@ -14,6 +14,7 @@ export default function PlayerDetail() {
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [reload, setReload] = useState(0)
   const [radarContext, setRadarContext] = useState(null)
   const [radarLoading, setRadarLoading] = useState(false)
   const [radarError, setRadarError] = useState(null)
@@ -41,7 +42,7 @@ export default function PlayerDetail() {
       }
     }
     fetchPlayer()
-  }, [id])
+  }, [id, reload])
 
   useEffect(() => {
     const seasonType = detail?.season_type
@@ -82,22 +83,29 @@ export default function PlayerDetail() {
   if (loading) {
     return (
       <PageShell>
-        <Loading label="Loading player" />
+        <Loading />
       </PageShell>
     )
   }
 
-  if (error || !detail?.player) {
+  if (error === 'Player not found' || (!error && !detail?.player)) {
     return (
       <PageShell>
-        <div className="mx-auto max-w-md text-center">
-          <p role="alert" className="rounded-md bg-negative-soft px-4 py-3 text-body text-negative">
-            {error ?? 'Player not found'}
-          </p>
-          <Link to="/players" className="mt-4 inline-block text-label text-link hover:underline">
-            &larr; Back to Players
-          </Link>
-        </div>
+        <EmptyState
+          state="thinking"
+          title="No one by that name in my notebook"
+          action={<Button variant="secondary" href="/players">Browse players</Button>}
+        >
+          This player isn't in the current data.
+        </EmptyState>
+      </PageShell>
+    )
+  }
+
+  if (error) {
+    return (
+      <PageShell>
+        <ErrorState onRetry={() => setReload((n) => n + 1)} />
       </PageShell>
     )
   }
@@ -159,7 +167,7 @@ export default function PlayerDetail() {
         </button>
         {copied && (
           <div role="status" className="absolute right-4 top-14 animate-fade-in rounded-md border border-border bg-surface px-3 py-1.5 text-label text-ink shadow-md">
-            Link copied!
+            Link copied
           </div>
         )}
         <div className="flex flex-col items-center gap-6 sm:flex-row">
@@ -298,7 +306,7 @@ export default function PlayerDetail() {
         {gameRows.length ? (
           <DataTable columns={gameColumns} rows={gameRows} />
         ) : (
-          <EmptyState title="No recent games">Game log data is not available for this player yet.</EmptyState>
+          <EmptyState state="resting" title="No games yet this season">I'll be watching from the first faceoff.</EmptyState>
         )}
       </Card>
     </PageShell>

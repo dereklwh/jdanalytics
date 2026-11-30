@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DataTable, Loading, PageShell } from '../components/ui'
+import { DataTable, EmptyState, ErrorState, Loading, PageShell } from '../components/ui'
 import TeamScatterPlot from '../components/TeamScatterPlot'
 import { useTheme } from '../theme/ThemeProvider'
 import { getTeamLogoUrl, teamAbbrFromName } from '../utils/teamColors'
@@ -11,6 +11,7 @@ export default function Teams() {
   const [standings, setStandings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     const fetchStandings = async () => {
@@ -32,7 +33,7 @@ export default function Teams() {
     }
 
     fetchStandings()
-  }, [])
+  }, [reload])
 
   const columns = [
     {
@@ -68,11 +69,12 @@ export default function Teams() {
       <p className="mt-1 text-caption text-ink-muted">League standings from the NHL API</p>
 
       {loading ? <Loading /> : null}
-      {error ? (
-        <p role="alert" className="mt-6 rounded-md bg-negative-soft px-4 py-3 text-body text-negative">{error}</p>
+      {error ? <ErrorState onRetry={() => setReload((n) => n + 1)} /> : null}
+      {!loading && !error && standings.length === 0 ? (
+        <EmptyState state="resting" title="Season hasn't started">I'll be watching from the first faceoff.</EmptyState>
       ) : null}
 
-      {!loading && !error ? (
+      {!loading && !error && standings.length > 0 ? (
         <div className="mt-6 flex flex-col gap-6">
           <TeamScatterPlot standings={standings} />
           <DataTable columns={columns} rows={standings} rank />

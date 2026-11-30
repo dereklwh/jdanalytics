@@ -97,3 +97,17 @@ export function teamAbbrFromName(name) {
   if (!name) return null
   return TEAM_ABBR_BY_NAME[name.toLowerCase()] ?? null
 }
+
+// Matches "VAN", "Vancouver", "Canucks" or "Vancouver Canucks" to a team abbreviation.
+export function findTeam(query) {
+  const q = query?.trim().toLowerCase()
+  if (!q) return null
+  if (q.length === 3 && TEAM_COLORS[q.toUpperCase()]) return q.toUpperCase()
+  if (q.length < 4) return null
+  const hits = new Set()
+  for (const [name, abbr] of Object.entries(TEAM_ABBR_BY_NAME)) {
+    if (name === q || name.startsWith(`${q} `) || name.endsWith(` ${q}`)) hits.add(abbr)
+  }
+  // "New York" could be either team, so only a single match counts.
+  return hits.size === 1 ? [...hits][0] : null
+}

@@ -4,7 +4,7 @@ import * as React from 'react';
 export type Sport = 'hockey' | 'badminton';
 
 export interface LogoProps {
-  /** horizontal = birdie + 'jdanalytics' (default); stacked = birdie + two-line name; bird (alias: mark) = mascot only; monogram = the wordmark's ExtraBold j + d set tight, round volt dot; leafmark = leaf + eye on a tile; square = app icon tile; circle = volt favicon disc */
+  /** horizontal = Scout + 'jdanalytics' (default); stacked = Scout + two-line name; bird (alias: mark) = mascot only; monogram = the wordmark's ExtraBold j + d set tight, round volt dot; leafmark = leaf + eye on a tile; square = app icon tile; circle = volt favicon disc */
   variant?: 'horizontal' | 'stacked' | 'bird' | 'mark' | 'monogram' | 'leafmark' | 'square' | 'circle';
   /** monogram: omit for bare letters, or 'light' / 'dark' for the tiled version. leafmark: tile tone (default 'dark'). */
   tone?: 'light' | 'dark';
@@ -118,7 +118,20 @@ export interface DataTableProps {
   caption?: string;
 }
 
+export type ScoutState = 'default' | 'alert' | 'happy' | 'resting' | 'discovering' | 'informing' | 'analyzing' | 'tracking' | 'thinking' | 'surprised' | 'celebrating' | 'highlighting' | 'processing' | 'waiting' | 'confused';
+
+export interface ScoutProps {
+  /** Which of the 15 mascot states to draw (default 'default'). */
+  state?: ScoutState;
+  /** Rendered height in px (default 64); width follows the 108:66 canvas. */
+  height?: number;
+  /** Accessible name (default "Scout, <state>"). Pass "" when decorative. */
+  title?: string;
+  className?: string;
+}
+
 export declare const Logo: React.FC<LogoProps>;
+export declare const Scout: React.FC<ScoutProps>;
 export declare const Navbar: React.FC<NavbarProps>;
 export declare const Button: React.FC<ButtonProps>;
 export declare const SegmentedControl: React.FC<SegmentedControlProps>;

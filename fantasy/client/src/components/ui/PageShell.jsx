@@ -1,5 +1,4 @@
 import Navbar from './Navbar'
-import Logo from './Logo'
 import { cx } from './cx'
 
 export default function PageShell({ active, children, className }) {
@@ -8,9 +7,12 @@ export default function PageShell({ active, children, className }) {
       <Navbar active={active} />
       <main className={cx('mx-auto w-full max-w-6xl flex-1 px-4 py-8', className)}>{children}</main>
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 text-caption text-ink-muted">
-          <Logo variant="bird" height={16} title="" />
-          <span>Data: NHL API</span>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 text-caption text-ink-muted">
+          <span>Data sourced from the NHL API</span>
+          <span className="font-display text-ink">
+            <span className="font-extrabold">jd</span>
+            <span className="font-medium">analytics</span>
+          </span>
         </div>
       </footer>
     </div>

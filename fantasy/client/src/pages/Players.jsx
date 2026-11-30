@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Button, DataTable, EmptyState, Loading, PageShell, PlayerCard, SearchInput, SegmentedControl, Select,
+  Button, DataTable, EmptyState, ErrorState, Loading, PageShell, PlayerCard, SearchInput, SegmentedControl, Select,
 } from '../components/ui'
 import { useTheme } from '../theme/ThemeProvider'
 import { getTeamLogoUrl } from '../utils/teamColors'
@@ -43,12 +43,14 @@ const playerId = (p) => p.id ?? p['Player ID']
 
 export default function Players() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const { resolved: theme } = useTheme()
   const [players, setPlayers] = useState([])
-  const [searchText, setSearchText] = useState('')
-  const [debouncedSearchText, setDebouncedSearchText] = useState('')
+  const [searchText, setSearchText] = useState(() => params.get('q') ?? '')
+  const [debouncedSearchText, setDebouncedSearchText] = useState(() => params.get('q') ?? '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [reload, setReload] = useState(0)
   const [statsScope, setStatsScope] = useState('season')
 
   const [page, setPage] = useState(1)
@@ -57,7 +59,7 @@ export default function Players() {
 
   // Filter and sort state
   const [position, setPosition] = useState('')
-  const [team, setTeam] = useState('')
+  const [team, setTeam] = useState(() => params.get('team') ?? '')
   const [sortBy, setSortBy] = useState('points')
   const [sortOrder, setSortOrder] = useState('desc')
   const [teams, setTeams] = useState([])
@@ -135,10 +137,15 @@ export default function Players() {
 
     fetchPlayers()
     return () => controller.abort()
-  }, [page, limit, debouncedSearchText, position, team, sortBy, sortOrder, statsScope])
+  }, [page, limit, debouncedSearchText, position, team, sortBy, sortOrder, statsScope, reload])
 
   const totalPages = Math.ceil(total / limit)
   const fullName = (p) => `${p.firstName} ${p.lastName}`
+  const clearFilters = () => {
+    setPosition('')
+    setTeam('')
+    setPage(1)
+  }
   const resetTo = (setter) => (e) => {
     setter(e.target.value)
     setPage(1)
@@ -216,14 +223,24 @@ export default function Players() {
         <SegmentedControl label="View" options={VIEW_OPTIONS} value={viewMode} onChange={setViewMode} />
       </div>
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-md bg-negative-soft px-4 py-3 text-body text-negative">{error}</p>
-      )}
-
-      {loading && players.length === 0 ? (
+      {error ? (
+        <ErrorState onRetry={() => setReload((n) => n + 1)} />
+      ) : loading && players.length === 0 ? (
         <Loading />
-      ) : !error && !loading && players.length === 0 ? (
-        <EmptyState title="No players found">Try a different search or clear the filters.</EmptyState>
+      ) : !loading && players.length === 0 ? (
+        debouncedSearchText ? (
+          <EmptyState state="thinking" title="No one by that name in my notebook">
+            Check the spelling of “{debouncedSearchText}”.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            state="waiting"
+            title="Nothing here yet"
+            action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}
+          >
+            No players match these filters. I'm watching.
+          </EmptyState>
+        )
       ) : viewMode === 'grid' ? (
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {players.map((player) => (
@@ -245,7 +262,7 @@ export default function Players() {
           ))}
         </div>
       ) : viewMode === 'bubble' ? (
-        <Suspense fallback={<Loading label="Loading bubble view" />}>
+        <Suspense fallback={<Loading />}>
           <BubbleView players={players} />
         </Suspense>
       ) : (

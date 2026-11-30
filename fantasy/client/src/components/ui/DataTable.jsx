@@ -53,7 +53,7 @@ export default function DataTable({
         {caption && <caption className="p-2 px-3 text-left text-caption text-ink-muted [caption-side:bottom]">{caption}</caption>}
         <thead>
           <tr>
-            {rank && <th scope="col" className="w-10 bg-surface-sunken px-3 py-2 text-left text-label font-semibold whitespace-nowrap text-ink-muted">#</th>}
+            {rank && <th scope="col" className="w-10 bg-surface-sunken px-3 py-2 text-left font-display text-[11px] leading-4 font-bold tracking-[0.08em] uppercase whitespace-nowrap text-ink-muted">#</th>}
             {columns.map((c) => {
               const on = sort.key === c.key
               return (
@@ -62,7 +62,7 @@ export default function DataTable({
                   scope="col"
                   aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   className={cx(
-                    'bg-surface-sunken px-3 py-2 text-label font-semibold whitespace-nowrap',
+                    'bg-surface-sunken px-3 py-2 font-display text-[11px] leading-4 font-bold tracking-[0.08em] uppercase whitespace-nowrap',
                     c.numeric ? 'text-right' : 'text-left',
                     on ? 'text-ink' : 'text-ink-muted',
                   )}
@@ -98,7 +98,7 @@ export default function DataTable({
                 onKeyDown={onRowClick ? (e) => activate(e, row) : undefined}
                 className={cx(
                   'border-t border-border',
-                  hl ? 'bg-volt-soft text-ink' : 'hover:bg-surface-sunken',
+                  hl ? 'bg-volt-soft text-ink' : 'transition-colors hover:bg-surface-sunken',
                   onRowClick && 'cursor-pointer focus-visible:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
                 )}
               >
