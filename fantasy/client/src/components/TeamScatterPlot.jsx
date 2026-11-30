@@ -1,14 +1,14 @@
 import { useMemo } from 'react'
 import { Card } from './ui'
 import { useTheme } from '../theme/ThemeProvider'
-import { getTeamColors, chartTeamColor, textOnChartColor, getTeamLogoUrl, teamAbbrFromName } from '../utils/teamColors'
+import { getTeamColors, chartTeamColor, getTeamLogoUrl, teamAbbrFromName } from '../utils/teamColors'
 
 const CHART_WIDTH = 860
 const CHART_HEIGHT = 460
 const PADDING = { top: 28, right: 28, bottom: 52, left: 62 }
 
 
-export default function TeamScatterPlot({ standings = [] }) {
+export default function TeamScatterPlot({ standings = [], onSelect }) {
   const { resolved } = useTheme()
   const points = useMemo(() => {
     const hasPerGame = standings.every((team) =>
@@ -78,7 +78,7 @@ export default function TeamScatterPlot({ standings = [] }) {
       <svg
         viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
         className="h-auto w-full"
-        role="img"
+        role="group"
         aria-label="Team offense versus defense scatter plot"
       >
         <rect x={PADDING.left} y={PADDING.top} width={innerWidth} height={innerHeight} fill="var(--surface-sunken)" />
@@ -102,24 +102,34 @@ export default function TeamScatterPlot({ standings = [] }) {
           const x = xScale(point.gf)
           const y = yScale(point.ga)
           const logoUrl = getTeamLogoUrl(point.abbr, resolved)
-          const logoSize = radius * 1.3
+          const logoSize = radius * 1.45
+          const open = () => onSelect?.(point.abbr)
           return (
-            <g key={point.id}>
-              <circle cx={x} cy={y} r={radius} fill={primary} fillOpacity="0.8" stroke="var(--surface)" strokeWidth="1.5" />
-              <text
-                x={x}
-                y={y + 4}
-                textAnchor="middle"
-                fontSize="11"
-                fontWeight="700"
-                fill={textOnChartColor(primary, resolved)}
-                className="font-text"
-              >
-                {point.abbr}
-              </text>
+            <g
+              key={point.id}
+              role={onSelect ? 'link' : undefined}
+              tabIndex={onSelect ? 0 : undefined}
+              aria-label={`${point.teamName}, view players`}
+              onClick={onSelect ? open : undefined}
+              onKeyDown={onSelect ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()) : undefined}
+              className={onSelect ? 'team-bubble cursor-pointer outline-none' : undefined}
+            >
+              <circle cx={x} cy={y} r={radius} fill={primary} fillOpacity="0.16" stroke={primary} strokeWidth="2" />
               {logoUrl ? (
                 <image href={logoUrl} x={x - logoSize / 2} y={y - logoSize / 2} width={logoSize} height={logoSize} />
-              ) : null}
+              ) : (
+                <text
+                  x={x}
+                  y={y + 4}
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontWeight="700"
+                  fill="var(--ink)"
+                  className="font-text"
+                >
+                  {point.abbr}
+                </text>
+              )}
               <title>{`${point.teamName} (${point.record}) | Points: ${point.pts} | GF: ${point.gf.toFixed(2)} | GA: ${point.ga.toFixed(2)}`}</title>
             </g>
           )

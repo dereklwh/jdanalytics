@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { DataTable, EmptyState, ErrorState, Loading, PageShell } from '../components/ui'
 import TeamScatterPlot from '../components/TeamScatterPlot'
 import { useTheme } from '../theme/ThemeProvider'
@@ -8,6 +9,8 @@ const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
 export default function Teams() {
   const { resolved: theme } = useTheme()
+  const navigate = useNavigate()
+  const openTeam = (abbr) => abbr && navigate(`/players?team=${abbr}`)
   const [standings, setStandings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -43,12 +46,8 @@ export default function Teams() {
       render: (team) => {
         const logoUrl = getTeamLogoUrl(team.team_abbrev || teamAbbrFromName(team.team_full_name), theme)
         return (
-          <span className="inline-flex items-center gap-2">
-            {logoUrl ? (
-              <span className="grid h-6 w-6 place-items-center rounded-sm bg-surface-sunken">
-                <img src={logoUrl} alt="" className="h-5 w-5" />
-              </span>
-            ) : null}
+          <span className="inline-flex items-center gap-3">
+            {logoUrl ? <img src={logoUrl} alt="" className="h-8 w-8 shrink-0" /> : null}
             {team.team_full_name}
           </span>
         )
@@ -76,8 +75,13 @@ export default function Teams() {
 
       {!loading && !error && standings.length > 0 ? (
         <div className="mt-6 flex flex-col gap-6">
-          <TeamScatterPlot standings={standings} />
-          <DataTable columns={columns} rows={standings} rank />
+          <TeamScatterPlot standings={standings} onSelect={openTeam} />
+          <DataTable
+            columns={columns}
+            rows={standings}
+            rank
+            onRowClick={(t) => openTeam(t.team_abbrev || teamAbbrFromName(t.team_full_name))}
+          />
         </div>
       ) : null}
     </PageShell>

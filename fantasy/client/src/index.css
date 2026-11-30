@@ -242,3 +242,16 @@
   0%, 100% { transform: none; }
   25%, 70% { transform: rotate(-12deg); }
 }
+
+/* Clickable team bubbles in the Teams scatter */
+.team-bubble circle {
+  transition: fill-opacity 150ms ease-out, stroke-width 150ms ease-out;
+}
+.team-bubble:hover circle,
+.team-bubble:focus-visible circle {
+  fill-opacity: 0.4;
+  stroke-width: 3;
+}
+.team-bubble:focus-visible circle {
+  stroke: var(--focus);
+}
