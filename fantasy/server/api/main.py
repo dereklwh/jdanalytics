@@ -394,6 +394,25 @@ def _latest_season_row(player_id: int, table: str) -> Dict[str, Any]:
     return rows[0] if rows else {}
 
 
+def _season_row(player_id: int, table: str, season_id: int) -> Dict[str, Any]:
+    response = (
+        client
+        .table(table)
+        .select("*")
+        .eq("player_id", player_id)
+        .eq("season_id", season_id)
+        .limit(1)
+        .execute()
+    )
+    rows = response.data or []
+    return rows[0] if rows else {}
+
+
+def _previous_season_id(season_id: int) -> int:
+    # Season ids are YYYYyyyy, so 20262027 -> 20252026.
+    return season_id - 10001
+
+
 def _load_recent_games(player_id: int, table: str, limit: int = 10) -> List[Dict[str, Any]]:
     response = (
         client
@@ -504,6 +523,10 @@ def player_detail(player_id: int) -> Dict[str, Any]:
     games_table = "goalie_game_stats" if is_goalie else "player_game_stats"
 
     season = _latest_season_row(player_id, season_table)
+    previous_season = (
+        _season_row(player_id, season_table, _previous_season_id(int(season["season_id"])))
+        if season else {}
+    )
     # TODO(#8): Add `games_limit` query param so Player Detail can fetch full-season logs for heatmap/timeline.
     recent_games = _load_recent_games(player_id, games_table, limit=10)
     form = _build_goalie_form(recent_games) if is_goalie else _build_skater_form(recent_games)
@@ -531,6 +554,7 @@ def player_detail(player_id: int) -> Dict[str, Any]:
         "player": player_payload,
         "season_type": "goalie" if is_goalie else "skater",
         "season": season,
+        "previous_season": previous_season,
         "form_last_5": form,
         "home_away_splits": splits,
         "recent_games": recent_games,

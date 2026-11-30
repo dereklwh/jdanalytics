@@ -1,8 +1,8 @@
 import { cx } from './cx'
 
-const DELTA = {
-  up: 'bg-positive-soft text-positive',
-  down: 'bg-negative-soft text-negative',
+const TONE = {
+  good: 'bg-positive-soft text-positive',
+  bad: 'bg-negative-soft text-negative',
   flat: 'bg-surface-sunken text-ink-muted',
 }
 
@@ -11,12 +11,21 @@ function direction(delta, given) {
   return given ?? 'flat'
 }
 
-function deltaText(delta) {
-  if (typeof delta !== 'number') return delta
-  return `${delta > 0 ? '+' : delta < 0 ? '−' : '±'}${Math.abs(delta)}`
+function tone(dir, lowerIsBetter) {
+  if (dir === 'flat') return 'flat'
+  return (dir === 'up') !== Boolean(lowerIsBetter) ? 'good' : 'bad'
 }
 
-export default function StatTile({ label, value, unit, delta, deltaDirection, deltaLabel, highlight, className }) {
+function deltaText(delta, format) {
+  if (typeof delta !== 'number') return delta
+  const sign = delta > 0 ? '+' : delta < 0 ? '−' : '±'
+  return `${sign}${format ? format(Math.abs(delta)) : Math.abs(delta)}`
+}
+
+// lowerIsBetter flips the colour, not the arrow (e.g. GAA going down is good).
+export default function StatTile({
+  label, value, unit, delta, deltaDirection, deltaLabel, deltaFormat, lowerIsBetter, highlight, className,
+}) {
   const dir = delta == null ? null : direction(delta, deltaDirection)
   return (
     <div
@@ -33,9 +42,9 @@ export default function StatTile({ label, value, unit, delta, deltaDirection, de
       </div>
       {delta != null && (
         <div className="flex items-center gap-2 text-caption text-ink-muted">
-          <span className={cx('inline-flex h-5 items-center rounded-sm px-1.5 text-caption font-semibold tabular-nums', DELTA[dir])}>
+          <span className={cx('inline-flex h-5 shrink-0 items-center rounded-sm px-1.5 text-caption font-semibold tabular-nums', TONE[tone(dir, lowerIsBetter)])}>
             {dir === 'up' ? '▲ ' : dir === 'down' ? '▼ ' : ''}
-            {deltaText(delta)}
+            {deltaText(delta, deltaFormat)}
           </span>
           {deltaLabel && <span>{deltaLabel}</span>}
         </div>

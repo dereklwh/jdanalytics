@@ -5,6 +5,7 @@ import PerformanceTrend from '../components/PerformanceTrend'
 import PlayerRadarChart from '../components/PlayerRadarChart'
 import { useTheme } from '../theme/ThemeProvider'
 import { getTeamColors, chartTeamColor, getTeamLogoUrl } from '../utils/teamColors'
+import { seasonDelta } from '../utils/seasonDelta'
 
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
@@ -110,7 +111,16 @@ export default function PlayerDetail() {
     )
   }
 
-  const { player, season_type, season, form_last_5, home_away_splits, recent_games } = detail
+  const { player, season_type, season, previous_season, form_last_5, home_away_splits, recent_games } = detail
+  const vsLast = (field, kind) => {
+    const d = seasonDelta(season, previous_season, field, kind)
+    if (!d) return {}
+    return {
+      delta: d.delta,
+      deltaFormat: d.format,
+      deltaLabel: kind === 'perGame' ? 'per game vs last season' : 'vs last season',
+    }
+  }
   const isGoalie = season_type === 'goalie'
   const teamColor = chartTeamColor(getTeamColors(player.teamAbbr), resolved)
 
@@ -200,15 +210,15 @@ export default function PlayerDetail() {
         <StatTile label="Games Played" value={season?.games_played ?? 0} />
         {isGoalie ? (
           <>
-            <StatTile label="Save %" value={formatDec(season?.save_pct, 3)} highlight />
-            <StatTile label="GAA" value={formatDec(season?.goals_against_average, 2)} />
+            <StatTile label="Save %" value={formatDec(season?.save_pct, 3)} highlight {...vsLast('save_pct', 'diff')} />
+            <StatTile label="GAA" value={formatDec(season?.goals_against_average, 2)} lowerIsBetter {...vsLast('goals_against_average', 'diff')} />
             <StatTile label="Record" value={goalieRecord(season)} />
           </>
         ) : (
           <>
-            <StatTile label="Points" value={season?.points ?? 0} highlight />
-            <StatTile label="Goals" value={season?.goals ?? 0} />
-            <StatTile label="Assists" value={season?.assists ?? 0} />
+            <StatTile label="Points" value={season?.points ?? 0} highlight {...vsLast('points', 'perGame')} />
+            <StatTile label="Goals" value={season?.goals ?? 0} {...vsLast('goals', 'perGame')} />
+            <StatTile label="Assists" value={season?.assists ?? 0} {...vsLast('assists', 'perGame')} />
           </>
         )}
       </div>

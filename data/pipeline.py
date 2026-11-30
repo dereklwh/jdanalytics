@@ -1,3 +1,4 @@
+import argparse
 import os
 from typing import Optional, List
 from supabase import create_client
@@ -440,7 +441,13 @@ def upload_goalie_game_stats(cleaned):
 # Main Pipeline
 # ---------------------
 
-if __name__ == "__main__":
+def backfill_season(season_id):
+    """Refresh one past season's skater and goalie totals without touching which season is current."""
+    upload_skater_season_stats(transform_skater_season_stats(scrape_skater_stats(season_id)))
+    upload_goalie_season_stats(transform_goalie_season_stats(scrape_goalie_stats(season_id)))
+
+
+def run_pipeline():
     validate_supabase_schema()
 
     # 1. Scrape and transform team stats
@@ -504,3 +511,14 @@ if __name__ == "__main__":
     upload_goalie_game_stats(all_goalie_games)
 
     print("\n=== Pipeline complete ===")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--backfill-season", help="Past season id to refresh, e.g. 20252026")
+    args = parser.parse_args()
+    if args.backfill_season:
+        validate_supabase_schema()
+        backfill_season(args.backfill_season)
+    else:
+        run_pipeline()
