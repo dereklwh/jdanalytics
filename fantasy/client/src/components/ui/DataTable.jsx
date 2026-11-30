@@ -98,8 +98,8 @@ export default function DataTable({
                 onKeyDown={onRowClick ? (e) => activate(e, row) : undefined}
                 className={cx(
                   'border-t border-border',
-                  hl ? 'bg-volt-soft text-ink' : 'transition-colors hover:bg-surface-sunken',
-                  onRowClick && 'cursor-pointer focus-visible:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                  hl ? 'bg-volt-soft text-ink' : 'transition-colors hover:bg-volt-soft hover:text-ink',
+                  onRowClick && 'cursor-pointer focus-visible:bg-volt-soft focus-visible:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
                 )}
               >
                 {rank && <td className="w-10 px-3 py-3 whitespace-nowrap tabular-nums">{rankStart + i}</td>}
