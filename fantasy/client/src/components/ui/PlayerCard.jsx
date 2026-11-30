@@ -26,7 +26,7 @@ function PlayerCard({ name, position, team, sport, headshot, teamLogo, stats = [
           />
         ) : (
           <div
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary font-display text-[18px] leading-none font-bold tracking-[0.02em] text-on-primary"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ink font-display text-[18px] leading-none font-bold tracking-[0.02em] text-bg"
             aria-hidden="true"
           >
             {initials(name)}

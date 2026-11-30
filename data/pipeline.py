@@ -480,7 +480,9 @@ def run_pipeline():
 
     # 6. Player dimension data
     print("\n=== Scraping player dimension data ===")
-    raw_players = scrape_players()
+    raw_players = scrape_players(
+        extra_ids=[row["player_id"] for row in transformed_skaters + transformed_goalies]
+    )
     transformed_players = transform_players_dimension(raw_players)
     upload_players(transformed_players)
 
