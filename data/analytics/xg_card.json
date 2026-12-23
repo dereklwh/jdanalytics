@@ -1,0 +1,102 @@
+{
+ "version": "xg-2",
+ "trained_on": [
+  20232024,
+  20242025,
+  20252026
+ ],
+ "tested_on": 20222023,
+ "features": [
+  {
+   "name": "distance",
+   "plain": "How far the shot was from the net."
+  },
+  {
+   "name": "angle",
+   "plain": "How far off to the side the shooter was, including shots from behind the goal line."
+  },
+  {
+   "name": "open net view",
+   "plain": "How much of the goal mouth the shooter could see from that spot."
+  },
+  {
+   "name": "shot type",
+   "plain": "Wrist or snap (counted as one), slap, backhand, tip or deflection, wrap-around, or something unusual."
+  },
+  {
+   "name": "strength",
+   "plain": "Power play, short-handed or even strength. On the power play, distance is weighed separately."
+  },
+  {
+   "name": "rebound",
+   "plain": "A shot within 3 seconds of the same team's previous unblocked shot."
+  },
+  {
+   "name": "rush",
+   "plain": "A shot within 4 seconds of play in the neutral or defensive zone."
+  },
+  {
+   "name": "empty net",
+   "plain": "Shots at an empty net use their own distance-only estimate and never count for a goalie."
+  }
+ ],
+ "n_train": 336462,
+ "n_test": 113351,
+ "log_loss": 0.22742,
+ "baseline_log_loss": 0.23316,
+ "auc": 0.7345,
+ "goals_actual": 7810,
+ "goals_expected": 8018.2,
+ "calibration": [
+  {
+   "bucket": "0-3%",
+   "predicted": 0.0139,
+   "actual": 0.0148,
+   "n": 37440
+  },
+  {
+   "bucket": "3-6%",
+   "predicted": 0.0445,
+   "actual": 0.0439,
+   "n": 21205
+  },
+  {
+   "bucket": "6-10%",
+   "predicted": 0.0792,
+   "actual": 0.0785,
+   "n": 22433
+  },
+  {
+   "bucket": "10-15%",
+   "predicted": 0.1229,
+   "actual": 0.1231,
+   "n": 18271
+  },
+  {
+   "bucket": "15-25%",
+   "predicted": 0.1774,
+   "actual": 0.1609,
+   "n": 13658
+  },
+  {
+   "bucket": "25-40%",
+   "predicted": 0.2933,
+   "actual": 0.2997,
+   "n": 297
+  },
+  {
+   "bucket": "40-100%",
+   "predicted": 0.5091,
+   "actual": 0.5745,
+   "n": 47
+  }
+ ],
+ "danger": {
+  "high": 0.15,
+  "medium": 0.06
+ },
+ "calibration_tolerance": {
+  "points": 0.015,
+  "share": 0.15
+ }
+}
