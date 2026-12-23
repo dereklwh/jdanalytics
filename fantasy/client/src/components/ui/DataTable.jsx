@@ -18,6 +18,9 @@ export default function DataTable({
   onRowClick,
   caption,
   className,
+  dense = false,
+  stickyFirst = false,
+  label,
 }) {
   const [inner, setInner] = useState({ key: defaultSort?.key, dir: defaultSort?.dir ?? 'desc' })
   const controlled = controlledSort != null
@@ -27,6 +30,8 @@ export default function DataTable({
   const ordered = controlled || !sort.key
     ? rows
     : [...rows].sort((a, b) => {
+        const empty = (a[sort.key] == null) - (b[sort.key] == null)
+        if (empty) return empty
         const r = compare(a[sort.key], b[sort.key])
         return sort.dir === 'asc' ? r : -r
       })
@@ -47,14 +52,19 @@ export default function DataTable({
     }
   }
 
+  // On narrow screens the rank and first column stay put while the rest scrolls sideways.
+  const stick = (i) => stickyFirst && i === 0 && cx('max-md:sticky max-md:z-1 max-md:border-r max-md:border-border', rank ? 'max-md:left-10' : 'max-md:left-0')
+  const stickRank = stickyFirst && 'max-md:sticky max-md:left-0 max-md:z-1'
+  const pad = dense ? 'py-1.5' : 'py-3'
+
   return (
     <div className={cx('w-full overflow-x-auto rounded-lg border border-border bg-surface', className)}>
-      <table className="w-full border-collapse text-table text-ink-muted">
+      <table aria-label={label} className="w-full border-collapse text-table text-ink-muted">
         {caption && <caption className="p-2 px-3 text-left text-caption text-ink-muted [caption-side:bottom]">{caption}</caption>}
         <thead>
           <tr>
-            {rank && <th scope="col" className="w-10 bg-surface-sunken px-3 py-2 text-left font-display text-[11px] leading-4 font-bold tracking-[0.08em] uppercase whitespace-nowrap text-ink-muted">#</th>}
-            {columns.map((c) => {
+            {rank && <th scope="col" className={cx('w-10 bg-surface-sunken px-3 py-2 text-left font-display text-[11px] leading-4 font-bold tracking-[0.08em] uppercase whitespace-nowrap text-ink-muted', stickRank)}>#</th>}
+            {columns.map((c, i) => {
               const on = sort.key === c.key
               return (
                 <th
@@ -65,6 +75,7 @@ export default function DataTable({
                     'bg-surface-sunken px-3 py-2 font-display text-[11px] leading-4 font-bold tracking-[0.08em] uppercase whitespace-nowrap',
                     c.numeric ? 'text-right' : 'text-left',
                     on ? 'text-ink' : 'text-ink-muted',
+                    stick(i),
                   )}
                 >
                   {c.sortable ? (
@@ -98,16 +109,19 @@ export default function DataTable({
                 onKeyDown={onRowClick ? (e) => activate(e, row) : undefined}
                 className={cx(
                   'border-t border-border',
-                  hl ? 'bg-volt-soft text-ink' : 'transition-colors hover:bg-volt-soft hover:text-ink',
+                  hl ? 'bg-volt-soft text-ink' : 'bg-surface transition-colors hover:bg-volt-soft hover:text-ink',
                   onRowClick && 'cursor-pointer focus-visible:bg-volt-soft focus-visible:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
                 )}
               >
-                {rank && <td className="w-10 px-3 py-3 whitespace-nowrap tabular-nums">{rankStart + i}</td>}
-                {columns.map((c) => (
+                {rank && <td className={cx('w-10 bg-inherit px-3 whitespace-nowrap tabular-nums', pad, stickRank)}>{rankStart + i}</td>}
+                {columns.map((c, j) => (
                   <td
                     key={c.key}
+                    style={c.cellStyle?.(row)}
                     className={cx(
-                      'px-3 py-3 whitespace-nowrap',
+                      'px-3 whitespace-nowrap',
+                      pad,
+                      stick(j) && cx('bg-inherit', stick(j)),
                       c.numeric && 'text-right tabular-nums',
                       (c.strong || isSortedBy(sort, c)) && 'font-semibold text-ink',
                     )}

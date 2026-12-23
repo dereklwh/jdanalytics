@@ -256,16 +256,6 @@
   stroke: var(--focus);
 }
 
-/* Performance Trend: new axis labels fade in when the metric changes */
-@media (prefers-reduced-motion: no-preference) {
-  .trend-tick {
-    animation: trend-tick-in 380ms ease-out;
-  }
-}
-@keyframes trend-tick-in {
-  from { opacity: 0; }
-}
-
 /* Branded Select menu opens with a short drop */
 @media (prefers-reduced-motion: no-preference) {
   .select-menu {
