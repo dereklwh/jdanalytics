@@ -8,6 +8,7 @@ const Players = lazy(() => import('./pages/Players'))
 const PlayerDetail = lazy(() => import('./pages/PlayerDetail'))
 const Compare = lazy(() => import('./pages/Compare'))
 const Teams = lazy(() => import('./pages/Teams'))
+const Team = lazy(() => import('./pages/Team'))
 const Model = lazy(() => import('./pages/Model'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/players/:id" element={<PlayerDetail />} />
         <Route path="/compare" element={<Compare />} />
         <Route path="/teams" element={<Teams />} />
+        <Route path="/teams/:abbr" element={<Team />} />
         <Route path="/about/xg" element={<Model />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

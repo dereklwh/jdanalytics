@@ -1,187 +1,118 @@
-import { useMemo } from 'react'
-import { Card } from './ui'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTheme } from '../theme/ThemeProvider'
+import { useWidth } from '../hooks/useWidth'
+import { domain, niceTicks } from '../features/discover/plotMath'
 import { spreadBubbles } from '../utils/spreadBubbles'
 import { getTeamColors, chartTeamColor, getTeamLogoUrl, teamAbbrFromName } from '../utils/teamColors'
 
-const CHART_WIDTH = 860
-const CHART_HEIGHT = 460
-const PADDING = { top: 28, right: 28, bottom: 52, left: 62 }
+const PAD = { top: 26, right: 12, bottom: 40, left: 42 }
 
+const num = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v))
+const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length
 
 export default function TeamScatterPlot({ standings = [], onSelect }) {
   const { resolved } = useTheme()
-  const points = useMemo(() => {
-    const hasPerGame = standings.every((team) =>
-      hasNumericValue(team.goals_for_per_game) && hasNumericValue(team.goals_against_per_game)
-    )
+  const [ref, width] = useWidth()
+  const [activeId, setActiveId] = useState(null)
+  const [press, setPress] = useState({ type: 'mouse', repeat: false })
+  const height = Math.round(Math.min(520, Math.max(340, width * 0.55)))
 
-    return standings.map((team, index) => {
-      const gf = hasPerGame ? toNumber(team.goals_for_per_game) : toNumber(team.goals_for)
-      const ga = hasPerGame ? toNumber(team.goals_against_per_game) : toNumber(team.goals_against)
-      const pts = toNumber(team.points)
-      const teamName = team.team_full_name ?? 'Unknown Team'
-      const abbr = (team.team_abbrev || teamAbbrFromName(teamName) || shortCode(teamName)).toUpperCase()
-      const record = `${team.wins ?? 0}-${team.losses ?? 0}-${team.ot_losses ?? 0}`
-      return {
-        id: team.id ?? `${teamName}-${index}`,
-        teamName,
-        abbr,
-        gf,
-        ga,
-        pts,
-        record,
-      }
-    })
-  }, [standings])
-
-  if (!points.length) {
-    return (
-      <Card title="Offense vs Defense Scatter" className="w-full">
-        <p className="text-body text-ink-muted">No standings data available.</p>
-      </Card>
-    )
-  }
-
-  const innerWidth = CHART_WIDTH - PADDING.left - PADDING.right
-  const innerHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom
-
-  const minX = Math.min(...points.map((p) => p.gf))
-  const maxX = Math.max(...points.map((p) => p.gf))
-  const minY = Math.min(...points.map((p) => p.ga))
-  const maxY = Math.max(...points.map((p) => p.ga))
-  const minPts = Math.min(...points.map((p) => p.pts))
-  const maxPts = Math.max(...points.map((p) => p.pts))
-  const avgX = points.reduce((sum, p) => sum + p.gf, 0) / points.length
-  const avgY = points.reduce((sum, p) => sum + p.ga, 0) / points.length
-
-  const xDomain = normalizeDomain(minX, maxX)
-  const yDomain = normalizeDomain(minY, maxY)
-  const ptsDomain = normalizeDomain(minPts, maxPts)
-
-  const xScale = (value) => PADDING.left + ((value - xDomain.min) / xDomain.range) * innerWidth
-  const yScale = (value) => PADDING.top + ((yDomain.max - value) / yDomain.range) * innerHeight
-  const radiusScale = (value) => 9 + ((value - ptsDomain.min) / ptsDomain.range) * 14
-
-  const laidOut = spreadBubbles(
-    points.map((p) => ({ ...p, x: xScale(p.gf), y: yScale(p.ga), r: radiusScale(p.pts) })),
-    { left: PADDING.left, right: PADDING.left + innerWidth, top: PADDING.top, bottom: PADDING.top + innerHeight },
+  const teams = useMemo(
+    () => standings.flatMap((t) => {
+      const abbr = t.team_abbrev || teamAbbrFromName(t.team_full_name)
+      const gf = num(t.goals_for_per_game)
+      const ga = num(t.goals_against_per_game)
+      if (!abbr || gf == null || ga == null) return []
+      return [{ abbr, name: t.team_full_name, gf, ga, points: num(t.points) }]
+    }),
+    [standings],
   )
 
-  const xAxisLabel = standings.every((team) => hasNumericValue(team.goals_for_per_game))
-    ? 'Goals For per Game'
-    : 'Goals For'
-  const yAxisLabel = standings.every((team) => hasNumericValue(team.goals_against_per_game))
-    ? 'Goals Against per Game'
-    : 'Goals Against'
+  const chart = useMemo(() => {
+    if (!teams.length) return null
+    const dx = domain(teams.map((t) => t.gf))
+    const dy = domain(teams.map((t) => t.ga))
+    const points = teams.map((t) => t.points ?? 0)
+    const [low, high] = [Math.min(...points), Math.max(...points)]
+    const bounds = { left: PAD.left, right: width - PAD.right, top: PAD.top, bottom: height - PAD.bottom }
+    const px = (v) => bounds.left + ((v - dx[0]) / (dx[1] - dx[0])) * (bounds.right - bounds.left)
+    // Fewer goals against sits higher, so better is up and to the right.
+    const py = (v) => bounds.top + ((v - dy[0]) / (dy[1] - dy[0])) * (bounds.bottom - bounds.top)
+    const base = width < 500 ? 8 : 11
+    const radius = (v) => base + (high > low ? (v - low) / (high - low) : 0.5) * base
+    const laid = spreadBubbles(teams.map((t) => ({ ...t, x: px(t.gf), y: py(t.ga), r: radius(t.points ?? 0) })), bounds)
+    return { bounds, dx, dy, px, py, laid, avgX: px(mean(teams.map((t) => t.gf))), avgY: py(mean(teams.map((t) => t.ga))) }
+  }, [teams, width, height])
+
+  if (!chart) return <p ref={ref} className="text-body text-ink-muted">No goal totals yet.</p>
+
+  const { bounds, laid } = chart
+  const active = laid.find((t) => t.abbr === activeId)
 
   return (
-    <Card
-      title="Offense vs Defense Scatter"
-      className="w-full"
-      action={<p className="text-caption text-ink-muted">Bubble size = points. Overlaps nudged apart; hover for exact values.</p>}
-    >
-      <svg
-        viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-        className="h-auto w-full"
-        role="group"
-        aria-label="Team offense versus defense scatter plot"
-      >
-        <rect x={PADDING.left} y={PADDING.top} width={innerWidth} height={innerHeight} fill="var(--surface-sunken)" />
-
-        <line x1={xScale(avgX)} y1={PADDING.top} x2={xScale(avgX)} y2={PADDING.top + innerHeight} stroke="var(--border-control)" strokeDasharray="6 6" />
-        <line x1={PADDING.left} y1={yScale(avgY)} x2={PADDING.left + innerWidth} y2={yScale(avgY)} stroke="var(--border-control)" strokeDasharray="6 6" />
-
-        <text x={xScale(avgX) + 6} y={PADDING.top + 14} fontSize="11" fill="var(--ink-subtle)" className="font-text">
-          Avg GF
+    <div ref={ref} className="min-w-0">
+      <svg width={width} height={height} role="group" aria-label="Goals for against goals against, by team" className="block max-w-full select-none">
+        {niceTicks(...chart.dx).map((t) => (
+          <g key={t}>
+            <line x1={chart.px(t)} x2={chart.px(t)} y1={bounds.top} y2={bounds.bottom} stroke="var(--border)" />
+            <text x={chart.px(t)} y={bounds.bottom + 15} textAnchor="middle" fontSize="11" fill="var(--ink-muted)">{t.toFixed(1)}</text>
+          </g>
+        ))}
+        {niceTicks(...chart.dy).map((t) => (
+          <g key={t}>
+            <line x1={bounds.left} x2={bounds.right} y1={chart.py(t)} y2={chart.py(t)} stroke="var(--border)" />
+            <text x={bounds.left - 7} y={chart.py(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-muted)">{t.toFixed(1)}</text>
+          </g>
+        ))}
+        <g stroke="var(--ink-muted)" strokeDasharray="5 4">
+          <line x1={chart.avgX} x2={chart.avgX} y1={bounds.top} y2={bounds.bottom} />
+          <line x1={bounds.left} x2={bounds.right} y1={chart.avgY} y2={chart.avgY} />
+        </g>
+        <text x={0} y={14} fontSize="12" fontWeight="600" fill="var(--ink)">Goals against per game (reversed)</text>
+        <text x={(bounds.left + bounds.right) / 2} y={height - 6} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--ink)">
+          Goals for per game
         </text>
-        <text x={PADDING.left + 6} y={yScale(avgY) - 6} fontSize="11" fill="var(--ink-subtle)" className="font-text">
-          Avg GA
-        </text>
+        <text x={bounds.right} y={14} textAnchor="end" fontSize="11" fontWeight="700" fill="var(--ink)">Better ↗</text>
 
-        <line x1={PADDING.left} y1={PADDING.top + innerHeight} x2={PADDING.left + innerWidth} y2={PADDING.top + innerHeight} stroke="var(--border-control)" />
-        <line x1={PADDING.left} y1={PADDING.top} x2={PADDING.left} y2={PADDING.top + innerHeight} stroke="var(--border-control)" />
-
-        {laidOut.map((point) => {
-          const primary = chartTeamColor(getTeamColors(point.abbr), resolved)
-          const { r: radius, x, y } = point
-          const logoUrl = getTeamLogoUrl(point.abbr, resolved)
-          const logoSize = radius * 1.45
-          const open = () => onSelect?.(point.abbr)
+        {laid.map((t) => {
+          const color = chartTeamColor(getTeamColors(t.abbr), resolved)
+          const size = t.r * 1.45
           return (
             <g
-              key={point.id}
-              role={onSelect ? 'link' : undefined}
-              tabIndex={onSelect ? 0 : undefined}
-              aria-label={`${point.teamName}, view players`}
-              onClick={onSelect ? open : undefined}
-              onKeyDown={onSelect ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()) : undefined}
-              className={onSelect ? 'team-bubble cursor-pointer outline-none' : undefined}
+              key={t.abbr}
+              role="link"
+              tabIndex={0}
+              aria-label={`${t.name}: ${t.gf.toFixed(2)} goals for and ${t.ga.toFixed(2)} against per game, ${t.points ?? '-'} points`}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && setActiveId(t.abbr)}
+              onPointerDown={(e) => {
+                setPress({ type: e.pointerType, repeat: activeId === t.abbr })
+                setActiveId(t.abbr)
+              }}
+              // A finger reads first and opens on the second tap.
+              onClick={() => (press.type === 'mouse' || press.repeat) && onSelect?.(t.abbr)}
+              onFocus={() => setActiveId(t.abbr)}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect?.(t.abbr))}
+              className="team-bubble cursor-pointer outline-none"
             >
-              <circle cx={x} cy={y} r={radius} fill={primary} fillOpacity="0.16" stroke={primary} strokeWidth="2" />
-              {logoUrl ? (
-                <image href={logoUrl} x={x - logoSize / 2} y={y - logoSize / 2} width={logoSize} height={logoSize} />
-              ) : (
-                <text
-                  x={x}
-                  y={y + 4}
-                  textAnchor="middle"
-                  fontSize="11"
-                  fontWeight="700"
-                  fill="var(--ink)"
-                  className="font-text"
-                >
-                  {point.abbr}
-                </text>
-              )}
-              <title>{`${point.teamName} (${point.record}) | Points: ${point.pts} | GF: ${point.gf.toFixed(2)} | GA: ${point.ga.toFixed(2)}`}</title>
+              <circle cx={t.x} cy={t.y} r={t.r} fill={color} fillOpacity="0.16" stroke={color} strokeWidth="2" />
+              <image href={getTeamLogoUrl(t.abbr, resolved)} x={t.x - size / 2} y={t.y - size / 2} width={size} height={size} />
             </g>
           )
         })}
-
-        <text x={PADDING.left + innerWidth / 2} y={CHART_HEIGHT - 14} textAnchor="middle" fontSize="13" fill="var(--ink-muted)" className="font-text">
-          {xAxisLabel}
-        </text>
-        <text
-          x={18}
-          y={PADDING.top + innerHeight / 2}
-          transform={`rotate(-90 18 ${PADDING.top + innerHeight / 2})`}
-          textAnchor="middle"
-          fontSize="13"
-          fill="var(--ink-muted)"
-          className="font-text"
-        >
-          {yAxisLabel}
-        </text>
       </svg>
-    </Card>
+      <p aria-live="polite" className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-y border-border py-2 text-label text-ink-muted tabular-nums">
+        {active ? (
+          <>
+            <Link to={`/teams/${active.abbr}`} className="font-semibold text-link hover:underline">{active.name}</Link>
+            <span>{active.gf.toFixed(2)} goals for</span>
+            <span>{active.ga.toFixed(2)} against</span>
+            <span>{active.points ?? '-'} points</span>
+          </>
+        ) : (
+          'Point at, tap or tab to a team to read it.'
+        )}
+      </p>
+    </div>
   )
-}
-
-function toNumber(value) {
-  const number = Number(value)
-  return Number.isNaN(number) ? 0 : number
-}
-
-function normalizeDomain(min, max) {
-  if (min === max) {
-    return { min: min - 1, max: max + 1, range: 2 }
-  }
-  const margin = (max - min) * 0.12
-  const domainMin = min - margin
-  const domainMax = max + margin
-  return { min: domainMin, max: domainMax, range: domainMax - domainMin }
-}
-
-function shortCode(name) {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 3)
-}
-
-function hasNumericValue(value) {
-  if (value === null || value === undefined || value === '') return false
-  return Number.isFinite(Number(value))
 }

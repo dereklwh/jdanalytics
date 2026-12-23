@@ -37,13 +37,6 @@ export function getTeamColors(abbr) {
   return TEAM_COLORS[abbr] ?? { primary: "#334155", secondary: "#475569" }
 }
 
-export function isLightColor(hex) {
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  return (r * 299 + g * 587 + b * 114) / 1000 > 160
-}
-
 export function getTeamLogoUrl(abbr, variant = 'light') {
   if (!abbr) return null
   return `https://assets.nhle.com/logos/nhl/svg/${abbr.toUpperCase()}_${variant === 'dark' ? 'dark' : 'light'}.svg`
@@ -71,12 +64,6 @@ export function chartTeamColor(colors, theme = 'light') {
     if (hex && contrast(hex, surface) >= 3) return hex
   }
   return 'var(--data-1)'
-}
-
-// Readable text colour on a chart fill from chartTeamColor (hex or the data-1 token).
-export function textOnChartColor(fill, theme = 'light') {
-  const light = fill.startsWith('#') ? isLightColor(fill) : theme === 'dark'
-  return light ? 'var(--ink-on-volt)' : 'white'
 }
 
 const TEAM_ABBR_BY_NAME = {
