@@ -89,14 +89,13 @@ def _compute_percentiles(
         return {}
 
     percentiles = {}
-    n = len(league_players)
     for metric in metrics:
+        # Unknown values get no bar and don't count against anyone else.
         val = target.get(metric)
-        if val is None:
-            percentiles[metric] = 50
+        known = [p[metric] for p in league_players if p.get(metric) is not None]
+        if val is None or len(known) < 2:
             continue
-        below = sum(1 for p in league_players if (p.get(metric) or 0) < val)
-        pct = round(below / (n - 1) * 100) if n > 1 else 50
+        pct = round(sum(1 for v in known if v < val) / (len(known) - 1) * 100)
         if metric in lower_is_better:
             pct = 100 - pct
         percentiles[metric] = max(0, min(100, pct))
@@ -140,6 +139,13 @@ _GOALIE_LABELS = {
     "games_started": "GS",
     "shots_against": "SA",
 }
+
+
+def _shown(value: Any, spec: str = "") -> str:
+    """A stat as printed on the card: unknown is a dash, a real zero is 0."""
+    if value is None:
+        return "-"
+    return format(float(value), spec) if spec else str(value)
 
 
 def generate_player_card(
@@ -238,17 +244,17 @@ def generate_player_card(
     stat_y = 170
     if is_goalie:
         stat_items = [
-            ("GP", season.get("games_played", 0)),
-            ("W", season.get("wins", 0)),
-            ("SV%", f"{float(season.get('save_pct', 0)):.3f}"),
-            ("GAA", f"{float(season.get('goals_against_average', 0)):.2f}"),
+            ("GP", _shown(season.get("games_played"))),
+            ("W", _shown(season.get("wins"))),
+            ("SV%", _shown(season.get("save_pct"), ".3f")),
+            ("GAA", _shown(season.get("goals_against_average"), ".2f")),
         ]
     else:
         stat_items = [
-            ("GP", season.get("games_played", 0)),
-            ("PTS", season.get("points", 0)),
-            ("G", season.get("goals", 0)),
-            ("A", season.get("assists", 0)),
+            ("GP", _shown(season.get("games_played"))),
+            ("PTS", _shown(season.get("points"))),
+            ("G", _shown(season.get("goals"))),
+            ("A", _shown(season.get("assists"))),
         ]
 
     x_offset = name_x
@@ -270,11 +276,12 @@ def generate_player_card(
     if percentiles:
         draw.text((bar_x, bar_y_start - 45), "League percentiles", fill=INK, font=font_section)
 
+        shown = [(key, label) for key, label in labels_map.items() if key in percentiles]
         # The single volt moment: the player's best percentile
-        top_key = max(labels_map, key=lambda k: percentiles.get(k, 50))
+        top_key = max((key for key, _ in shown), key=percentiles.get)
 
-        for i, (key, label) in enumerate(labels_map.items()):
-            pct = percentiles.get(key, 50)
+        for i, (key, label) in enumerate(shown):
+            pct = percentiles[key]
             y = bar_y_start + i * bar_spacing
 
             draw.text((bar_x, y), label, fill=INK_MUTED, font=font_bar_label)
@@ -303,15 +310,15 @@ def generate_player_card(
     right_y = 310
     if not is_goalie:
         highlight_stats = [
-            ("POINTS", season.get("points", 0)),
-            ("GOALS", season.get("goals", 0)),
-            ("ASSISTS", season.get("assists", 0)),
+            ("POINTS", _shown(season.get("points"))),
+            ("GOALS", _shown(season.get("goals"))),
+            ("ASSISTS", _shown(season.get("assists"))),
         ]
     else:
         highlight_stats = [
-            ("WINS", season.get("wins", 0)),
-            ("SHUTOUTS", season.get("shutouts", 0)),
-            ("SAVE %", f"{float(season.get('save_pct', 0)):.3f}"),
+            ("WINS", _shown(season.get("wins"))),
+            ("SHUTOUTS", _shown(season.get("shutouts"))),
+            ("SAVE %", _shown(season.get("save_pct"), ".3f")),
         ]
 
     draw.rounded_rectangle(

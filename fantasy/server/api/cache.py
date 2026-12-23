@@ -1,8 +1,9 @@
 import unicodedata
 import asyncio
+import threading
 import time
 from typing import List, Dict, Any
-from .supa import supa, fetch_all
+from . import store
 
 CACHE: List[Dict] = []
 # O(1) lookup index by player id, kept in sync with CACHE via set_cache().
@@ -21,22 +22,29 @@ REFRESH_STATE: Dict[str, Any] = {
 # ---------------------------------------------------------------------------
 _timed_cache: Dict[str, tuple] = {}
 TTL_SECONDS = 600  # 10 min, same as player cache
+# Keys include request values (seasons, ids), so the size has to be capped.
+MAX_ENTRIES = 256
+_timed_lock = threading.Lock()
 
 
-def timed_get(key: str) -> Any | None:
+def timed_get(key: str, ttl: float = TTL_SECONDS) -> Any | None:
     """Return cached value if present and fresh, else None."""
     entry = _timed_cache.get(key)
     if entry is None:
         return None
     data, ts = entry
-    if time.monotonic() - ts > TTL_SECONDS:
-        del _timed_cache[key]
+    if time.monotonic() - ts > ttl:
+        _timed_cache.pop(key, None)
         return None
     return data
 
 
 def timed_set(key: str, data: Any) -> None:
-    _timed_cache[key] = (data, time.monotonic())
+    with _timed_lock:
+        _timed_cache.pop(key, None)
+        while len(_timed_cache) >= MAX_ENTRIES:
+            _timed_cache.pop(next(iter(_timed_cache)), None)
+        _timed_cache[key] = (data, time.monotonic())
 
 
 def get_refresh_state() -> Dict[str, Any]:
@@ -45,6 +53,7 @@ def get_refresh_state() -> Dict[str, Any]:
 SELECT = '''
 "Player ID", first_name, "Last Name", Headshot, "Games Played", Goals, Assists, Points, Position, "Team Abbreviation"
 '''
+
 
 def current_team(abbrevs):
     """NHL lists a traded player's teams oldest-first ("MIN,VAN"); keep the latest."""
@@ -91,6 +100,55 @@ def normalize(r: dict) -> dict:
         "teamAbbr": current_team(r.get("Team Abbreviation")),
     }
 
+
+def _latest_teams() -> Dict[int, str]:
+    stats = [
+        row
+        for table in ("player_season_stats", "goalie_season_stats")
+        for row in store.rows(table, "player_id, season_id, team_abbrev")
+    ]
+    # Oldest season first, so the latest team wins.
+    stats.sort(key=lambda r: int(r.get("season_id") or 0))
+    return {r["player_id"]: current_team(r["team_abbrev"]) for r in stats if r.get("team_abbrev")}
+
+
+def build_career_players() -> List[Dict[str, Any]]:
+    """Per player: true NHL totals from players.career where filled, else the legacy test_database row.
+
+    Stored season stats are never summed; two seasons are not a career.
+    """
+    filled = [
+        r for r in store.rows("players")
+        if ((r.get("career") or {}).get("totals") or {}).get("games_played") is not None
+    ]
+    try:
+        legacy = store.rows("test_database", SELECT)
+    except store.TableMissing:
+        # Snapshots don't carry it.
+        if not filled:
+            raise
+        legacy = []
+
+    players = {r["Player ID"]: normalize(r) for r in legacy}
+    teams = _latest_teams() if filled else {}
+    for row in filled:
+        totals = row["career"]["totals"]
+        player_id = row["player_id"]
+        players[player_id] = {
+            "id": player_id,
+            "Player ID": player_id,
+            "firstName": row.get("first_name") or "",
+            "lastName": row.get("last_name") or "",
+            "headshot": row.get("headshot"),
+            "position": row.get("position"),
+            "teamAbbr": teams.get(player_id) or players.get(player_id, {}).get("teamAbbr"),
+            "gamesPlayed": totals.get("games_played"),
+            "goals": totals.get("goals"),
+            "assists": totals.get("assists"),
+            "points": totals.get("points"),
+        }
+    return list(players.values())
+
 def set_cache( data: List[Dict] ):
     CACHE.clear()
     CACHE.extend(data)
@@ -100,11 +158,9 @@ def set_cache( data: List[Dict] ):
 
 async def refresh_once():
     REFRESH_STATE["last_attempt_at"] = time.time()
-    client = supa()
     try:
-        data = fetch_all(lambda: client.table("test_database").select(SELECT))
-        print(f"Fetched {len(data)} players from database")
-        set_cache([normalize(r) for r in data])
+        data = build_career_players()
+        set_cache(data)
         print(len(CACHE), "players cached")
     except Exception as e:
         REFRESH_STATE["last_error_at"] = time.time()
