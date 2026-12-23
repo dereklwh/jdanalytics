@@ -2,7 +2,7 @@
 
 const BOT_UA = /(Twitterbot|facebookexternalhit|Slackbot|LinkedInBot|Discordbot|WhatsApp|Applebot|Googlebot)/i
 
-const API_BASE = process.env.VITE_API_URL || 'https://jdanalytics-api.onrender.com'
+const API_BASE = process.env.VITE_API_URL || 'https://jdanalytics.onrender.com'
 
 export default async function middleware(request) {
   const ua = request.headers.get('user-agent') || ''
@@ -31,7 +31,7 @@ export default async function middleware(request) {
       const pos = p.position || ''
       const team = p.teamAbbr || ''
 
-      title = `${name} — ${pos} · ${team}`
+      title = `${name} - ${pos} · ${team}`
 
       if (data.season_type === 'goalie') {
         const svPct = s.save_pct != null ? Number(s.save_pct).toFixed(3) : '-'
@@ -43,7 +43,7 @@ export default async function middleware(request) {
 
       const seasonId = s.season_id ? String(s.season_id) : ''
       if (seasonId.length === 8) {
-        description += ` — ${seasonId.slice(0, 4)}-${seasonId.slice(4)} Season`
+        description += ` - ${seasonId.slice(0, 4)}-${seasonId.slice(4)} Season`
       }
     }
   } catch {
