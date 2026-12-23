@@ -6,13 +6,16 @@ on:
     - cron: "0 11 * * *"
   workflow_dispatch: # manual trigger
 
+permissions:
+  contents: read
+
 jobs:
   update-team-stats:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     environment: production
     env:
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      HAS_DB_URL: ${{ secrets.SUPABASE_DB_URL != '' }}
 
     steps:
       - name: Checkout repo
@@ -29,13 +32,20 @@ jobs:
           pip install -r data/requirements.txt
 
       - name: Install psql client (for optional migrations)
-        if: ${{ env.SUPABASE_DB_URL != '' }}
+        if: ${{ env.HAS_DB_URL == 'true' }}
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
-      - name: Run schema migration (optional)
-        if: ${{ env.SUPABASE_DB_URL != '' }}
-        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f data/migrations/20260213_pipeline_schema_upgrade.sql
+      - name: Run schema migrations (optional)
+        if: ${{ env.HAS_DB_URL == 'true' }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          for migration in data/migrations/*.sql; do
+            psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
 
+      # SUPABASE_KEY must be the service role key: row-level security blocks anon writes.
+      # The first load is `python pipeline.py --backfill`, run by hand; it outlasts this timeout.
       - name: Run pipeline
         working-directory: data
         env:

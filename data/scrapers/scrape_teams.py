@@ -1,29 +1,21 @@
-import json
-import requests
-from pathlib import Path
-
-try:
-    from scrapers.season_config import DEFAULT_SEASON_ID
-except ImportError:
-    from season_config import DEFAULT_SEASON_ID
-
-RAW_DIR = Path(__file__).parent.parent / "raw"
-RAW_DIR.mkdir(exist_ok=True)
-
-# Scrape NHL teams data and save to a JSON file
-def scrape_teams(season_id=DEFAULT_SEASON_ID):
-    url = f"https://api.nhle.com/stats/rest/en/team/summary?cayenneExp=seasonId={season_id}%20and%20gameTypeId=2"
-    
-    response = requests.get(url)
-    data = response.json()
-    teams = data.get('data', [])
+from scrapers.nhl_api import get_json, get_optional
 
 
-    with open(RAW_DIR / "teams.json", "w") as f:
-        json.dump(teams, f, indent=4)
-    print("Teams data saved to teams.json")
+def scrape_standings(season_id, season_end=None) -> list[dict]:
+    """Standings rows for a season: live for the current one, as of its last day once over."""
+    if season_end:
+        rows = get_json(f"standings/{season_end}", final=True)["standings"]
+    else:
+        rows = get_json("standings/now")["standings"]
+    rows = [row for row in rows if str(row["seasonId"]) == str(season_id)]
+    if not rows:
+        raise RuntimeError(f"NHL standings returned nothing for {season_id}")
+    return rows
 
-    return data
 
-if __name__ == "__main__":
-    scrape_teams()
+def scrape_club_stats(season_id, team_abbrevs, final=False) -> dict:
+    """{team: {"skaters": [...], "goalies": [...]}} regular-season totals; empty where the NHL has none."""
+    return {
+        team: get_optional(f"club-stats/{team}/{season_id}/2", final=final) or {"skaters": [], "goalies": []}
+        for team in team_abbrevs
+    }
