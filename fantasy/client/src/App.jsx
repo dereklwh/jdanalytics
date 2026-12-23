@@ -8,6 +8,7 @@ const Players = lazy(() => import('./pages/Players'))
 const PlayerDetail = lazy(() => import('./pages/PlayerDetail'))
 const Compare = lazy(() => import('./pages/Compare'))
 const Teams = lazy(() => import('./pages/Teams'))
+const Model = lazy(() => import('./pages/Model'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 // A newly opened page starts at the top; Back and in-page choices keep the scroll position.
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/players/:id" element={<PlayerDetail />} />
         <Route path="/compare" element={<Compare />} />
         <Route path="/teams" element={<Teams />} />
+        <Route path="/about/xg" element={<Model />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
